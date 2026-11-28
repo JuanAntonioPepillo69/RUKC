@@ -120,6 +120,22 @@ Detalles que el diseño no fija y que el esquema resuelve así. Se pueden cambia
 - **Seguimiento de la ficha (7-11-2026, migración 0009):** `onboarding.envios` cuenta los WhatsApp preparados con el enlace; se rellenó con los ya anotados en la línea de tiempo. `v_onboarding.seguimiento` vale `sin_enviar`, `enviada`, `empezada`, `sin_respuesta` o `completada`. Es `sin_respuesta` cuando la ficha no está completa y lleva 3 días o más sin movimiento: ni envío ni autoguardado del piloto (`actualizado_en`). El primer envío lleva el mensaje de bienvenida y los siguientes, el de recordatorio. En Hoy hay dos cajas: "Fichas sin respuesta" y "Fichas por enviar".
 - **Grupo de WhatsApp (7-11-2026), cambia el diseño:** al terminar la ficha, el acceso al grupo queda aprobado y el piloto ve el enlace en ese momento. Pide entrar en WhatsApp y John lo admite allí, con la aprobación de nuevos participantes del grupo activada. El panel sigue ofreciendo "Enviar enlace" y "Ya está dentro".
 
+## Cobros en el circuito (28-11-2026, migración 0018)
+
+Sección Cobros del panel (`/admin/cobros`, `lib/panel/cobros.js`, cálculo en `lib/cobros/calculo.js`). Sustituye a registrar los cobros del día de carrera pidiéndoselo a Claude; el "Cobro en circuito" de Rondas sigue igual.
+
+- **Sin tablas nuevas:** los cobros son filas de `pago` aplicadas a la inscripción con `aplicacion_pago`, como el resto. Los pagos de Stripe ya están ahí (los crea el webhook) y salen solos como pagados.
+- **Estado en pantalla:** sale del saldo (precio − pagado − crédito), no de `inscripcion.estado`, porque en `asistio` y `no_presentado` ese campo deja de recalcularse. Pagado si el saldo es 0; parcial si hay algo pagado; pendiente si no.
+- **Pase de temporada:** la ronda sale "Cubierta" solo si su parte del pase está pagada. Si no, se ve lo que falta de esa ronda y, en la hoja, lo que debe del pase en total.
+- **Métodos del circuito:** efectivo, Bizum (`bizum_manual`), tarjeta del datáfono (`tarjeta_tpv`, nuevo), transferencia y otro (`otro`, nuevo). La transferencia queda por verificar y se confirma en Hoy; el resto, confirmado al momento.
+- **Quién paga:** el cobro va a nombre de quien paga el pedido (el tutor, en un menor), no del piloto.
+- **Idempotencia:** `pago.clave_idempotencia` (uuid único). La genera el móvil al abrir la hoja de cobro y la reutiliza al reintentar. El servidor bloquea la inscripción y después busca la clave, así que dos peticiones iguales a la vez dan un solo cobro. La misma clave con otro importe o método da 409.
+- **Anular, no borrar:** estado `anulado` (desde confirmado o por verificar), con `anulado_por`, `anulado_en` y `motivo_anulacion` obligatorios. Deja de contar en saldo, caja y resúmenes. Un pago de Stripe no se anula: se reembolsa. El operador solo anula cobros del circuito (`ronda_id`); el resto, el propietario. Corregir un cobro = anularlo y registrar otro.
+- **Nota del cobro:** opcional, 300 caracteres; se rechaza si parece un número de tarjeta o una cuenta.
+- **Alta rápida:** persona nueva o existente (aviso por teléfono repetido), pedido manual e inscripción de carrera suelta con el precio vigente de la tarifa (nada de precios en el código). Un menor lleva tutor, que queda en `tutela` y paga el pedido. Atribución con canal `circuito`.
+- **CSV:** inscritos y cobros de la ronda, con `;` y BOM, y las celdas que empiezan por `=`, `+`, `-` o `@` con apóstrofo delante para que Excel no las tome por fórmulas.
+- **Vuelta atrás:** `node --env-file=.env db/revertir/aplicar.mjs 0018_cobros.sql`. Se niega si ya hay pagos anulados o con los métodos nuevos.
+
 ## Pendiente de confirmar
 
 - Tipo de `evento.entidad_id`: `text` en la migración 0000 (el diseño no lo fija).

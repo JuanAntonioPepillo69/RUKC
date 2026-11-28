@@ -12,6 +12,7 @@ import * as feedback from '../lib/panel/feedback.js';
 import * as feedbackAnonimo from '../lib/panel/feedback-anonimo.js';
 import * as operacion from '../lib/panel/operacion.js';
 import * as sistema from '../lib/panel/sistema.js';
+import * as cobros from '../lib/panel/cobros.js';
 
 const RUTAS = [
   ['GET', 'yo', ({ admin }) => ({ admin })],
@@ -45,6 +46,14 @@ const RUTAS = [
   ['POST', 'rondas/:id/cobro', ventas.cobroEnCircuito],
   ['POST', 'inscripciones/:id/categoria', acciones.cambiarCategoria],
   ['POST', 'inscripciones/:id/sobrecupo-resuelto', acciones.sobrecupoResuelto],
+  // Cobros en el circuito (día de carrera, desde el móvil)
+  ['GET', 'cobros/rondas', cobros.rondas],
+  ['GET', 'cobros/ronda/:id', cobros.ronda],
+  ['GET', 'cobros/ronda/:id/exportar', cobros.exportar],
+  ['POST', 'cobros/ronda/:id/cobro', cobros.cobrar],
+  ['POST', 'cobros/ronda/:id/telefono', cobros.buscarTelefono],
+  ['POST', 'cobros/ronda/:id/alta', cobros.alta],
+  ['POST', 'cobros/pagos/:id/anular', cobros.anular],
   // Ventas y pagos (F4)
   ['GET', 'catalogo-venta', ventas.catalogoVenta],
   ['POST', 'ventas', ventas.nuevaVenta],

@@ -8,6 +8,7 @@ interface Props { titulo: string; seccion?: string; sinMenu?: boolean }
 const { titulo, seccion = '', sinMenu = false } = Astro.props;
 const MENU = [
   ['/admin', 'Hoy', 'hoy'],
+  ['/admin/cobros', 'Cobros', 'cobros'],
   ['/admin/leads', 'Leads', 'leads'],
   ['/admin/recuperar', 'Recuperar', 'recuperar'],
   ['/admin/personas', 'Personas', 'personas'],
