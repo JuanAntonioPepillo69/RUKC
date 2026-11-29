@@ -1,0 +1,47 @@
+---
+// Cobros: el día de carrera en el circuito, con el móvil en una mano. Elige la ronda, busca al piloto y cobra en dos
+// toques (piloto → método). Estados Pagado / Parcial / Pendiente, alta rápida, anulación con motivo y CSV.
+// Todo se pide a /api/admin/cobros/* (misma sesión y roles que el resto del panel).
+import Admin from '../../layouts/Admin.astro';
+import '../../styles/admin-cobros.css';
+---
+<Admin titulo="Cobros" seccion="cobros">
+  <div class="cob" id="cob">
+    <div class="cob-barra" id="cob-barra">
+      <div class="cob-fila1">
+        <label class="cob-oculto" for="cob-ronda">Ronda</label>
+        <select id="cob-ronda" class="ctrl cob-ronda"><option>Cargando…</option></select>
+        <button class="b cob-sol-btn" type="button" id="cob-sol" aria-pressed="false">Modo sol</button>
+      </div>
+      <div class="cob-buscar-env">
+        <label class="cob-oculto" for="cob-buscar">Buscar piloto</label>
+        <input id="cob-buscar" class="ctrl cob-buscar" type="search" placeholder="Nombre, teléfono o dorsal" autocomplete="off"
+          autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+      </div>
+      <div class="cob-estados" id="cob-estados" role="group" aria-label="Filtrar por estado"></div>
+      <div class="cob-cats" id="cob-cats" role="group" aria-label="Filtrar por categoría"></div>
+      <p class="cob-dinero" id="cob-dinero" aria-live="polite"></p>
+    </div>
+
+    <ul class="cob-lista" id="cob-lista" aria-live="polite"><li class="vacio">Cargando…</li></ul>
+
+    <div class="cob-pie">
+      <button class="b b--oro cob-alta-btn" type="button" id="cob-alta-abrir">+ Alta rápida</button>
+      <button class="b" type="button" id="cob-actualizar">Actualizar</button>
+      <a class="b" id="cob-csv-inscritos" href="#">CSV inscritos</a>
+      <a class="b" id="cob-csv-cobros" href="#">CSV cobros</a>
+    </div>
+    <details class="cob-metodos caja" id="cob-metodos-det">
+      <summary>Cobrado por método en esta ronda</summary>
+      <div id="cob-metodos"></div>
+    </details>
+  </div>
+
+  <dialog class="cob-hoja" id="cob-hoja" aria-labelledby="cob-hoja-titulo"></dialog>
+  <dialog class="cob-hoja" id="cob-alta" aria-labelledby="cob-alta-titulo"></dialog>
+  <div class="cob-toast" id="cob-toast" role="status" hidden></div>
+</Admin>
+
+<script>
+  import '../../scripts/admin/cobros';
+</script>
