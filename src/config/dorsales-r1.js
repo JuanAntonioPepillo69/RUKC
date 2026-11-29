@@ -14,15 +14,33 @@ export const DORSALES_R1 = {
   95: 'Pablo Matheis', 98: 'Rodrigo Gomez', 99: 'Jose Antonio',
 };
 
+// Dorsales asignados al azar en la R2 (Campillos) a quien corrió sin dorsal (exportaciones/R2-campillos). También quedan
+// reservados toda la temporada. null = apodo de cronometraje sin identificar: bloqueado para todos hasta que se sepa quién
+// es; entonces se pone aquí su nombre y en la hoja el nombre de verdad.
+export const DORSALES_R2 = {
+  6: 'Guille Larios', 43: 'Alejandro Farfán', 63: 'Vito Crescimanno', 65: 'Rebeca Quiros', 70: 'Ivan Navarro Ulloa',
+  84: 'Julio Benítez', 90: 'Antonio Vargas Partida', 92: 'Luis Iglesias',
+  55: null /* HELIOT */, 56: null /* MITSUOKE */, 57: null /* CONEJOOO */, 58: null /* PORTA */, 59: null /* MIGUEL 67 */,
+  60: null /* sin identificar, 33.º de Pesados */, 64: null /* PACO 82 */, 67: null /* MYSTR LA CH */, 68: null /* MELLI25 */,
+  74: null /* JOSE1002 */, 75: null /* MANFLUSCHA */, 76: null /* MATHEIS */, 77: null /* FERRET */, 78: null /* MARQUESITO */,
+  79: null /* DYGY */, 82: null /* MINIDRIVER */, 83: null /* MCQUEEN_01 */, 96: null /* FRAY */, 97: null /* ADRIANOVII */,
+};
+
+const RESERVADOS = { ...DORSALES_R1, ...DORSALES_R2 };
+
+/** Reserva de un dorsal: ronda en la que se asignó y nombre de su piloto (null si aún no se sabe quién es), o undefined. */
+export const reservaDe = (dorsal) =>
+  dorsal in RESERVADOS ? { ronda: dorsal in DORSALES_R1 ? 1 : 2, nombre: RESERVADOS[dorsal] } : undefined;
+
 const palabras = (s) => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
 
-/** ¿Es esta persona el piloto de la R1? Todas las palabras del nombre publicado tienen que estar en su nombre completo. */
+/** ¿Es esta persona el piloto del dorsal reservado? Todas las palabras del nombre publicado tienen que estar en su nombre completo. */
 export function esSuPiloto(nombrePublicado, nombreCompleto) {
   const suyas = new Set(palabras(nombreCompleto));
   const publicadas = palabras(nombrePublicado);
   return publicadas.length > 0 && publicadas.every((p) => suyas.has(p));
 }
 
-/** Dorsales de la R1 que esta persona no puede elegir (todos menos el suyo, si corrió la R1). */
-export const dorsalesR1Bloqueados = (nombreCompleto) =>
-  Object.entries(DORSALES_R1).filter(([, nombre]) => !esSuPiloto(nombre, nombreCompleto)).map(([dorsal]) => Number(dorsal));
+/** Dorsales reservados (R1 y R2) que esta persona no puede elegir: todos menos el suyo, si tiene uno. */
+export const dorsalesBloqueados = (nombreCompleto) =>
+  Object.entries(RESERVADOS).filter(([, nombre]) => !nombre || !esSuPiloto(nombre, nombreCompleto)).map(([dorsal]) => Number(dorsal));
