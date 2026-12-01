@@ -1,4 +1,4 @@
-// /api/wa/pendientes · cada 10 minutos (Vercel Cron; ver vercel.json). Cuando termina el tiempo en que la
+// /api/wa/pendientes · cada 15 minutos de día (Vercel Cron; ver vercel.json y lib/ventana-cron.js). Cuando termina el tiempo en que la
 // conversación estaba en manos de John (3 h desde su último mensaje, o un escalado), el bot contesta lo que el
 // contacto escribió y nadie contestó, sin esperar a que vuelva a escribir. También manda el recordatorio de Bizum
 // a las 24 h (B4, lib/bot/bizum.js) y el seguimiento de las reservas con tarjeta abandonadas (C1,
@@ -10,6 +10,7 @@ import { responderPendientesVencidos } from '../../lib/whatsapp/entrante.js';
 import { recordatoriosBizum } from '../../lib/bot/bizum.js';
 import { seguimientosReserva } from '../../lib/whatsapp/comercial.js';
 import { enviosAutomaticosFicha } from '../../lib/whatsapp/ficha.js';
+import { fueraDeVentanaCron } from '../../lib/ventana-cron.js';
 
 function autorizado(request) {
   const secreto = process.env.CRON_SECRET;
@@ -19,6 +20,8 @@ function autorizado(request) {
 
 export async function manejar(request, deps) {
   if (!autorizado(request)) return json({ error: 'No autorizado.' }, 401);
+  // De noche sale sin consultar nada, para que Neon pueda suspenderse (lib/ventana-cron.js).
+  if (fueraDeVentanaCron(deps?.ahora)) return json({ nota: 'fuera de horario' });
   const pendientes = await responderPendientesVencidos(deps);
   const bizum = await recordatoriosBizum(deps);
   const seguimientos = await seguimientosReserva(deps);
