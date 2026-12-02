@@ -13,6 +13,7 @@ import * as feedbackAnonimo from '../lib/panel/feedback-anonimo.js';
 import * as operacion from '../lib/panel/operacion.js';
 import * as sistema from '../lib/panel/sistema.js';
 import * as cobros from '../lib/panel/cobros.js';
+import * as landing from '../lib/panel/landing.js';
 
 const RUTAS = [
   ['GET', 'yo', ({ admin }) => ({ admin })],
@@ -42,6 +43,9 @@ const RUTAS = [
   ['POST', 'rondas/:id/cupo', acciones.cambiarCupo],
   ['POST', 'rondas/:id/aplazar', acciones.aplazarRonda],
   ['POST', 'rondas/:id/reprogramar', acciones.reprogramarRonda],
+  // Landing de anuncios: qué ronda anuncia y cuándo pasa a la siguiente
+  ['GET', 'landing', landing.estado],
+  ['POST', 'rondas/:id/landing', landing.programar],
   ['GET', 'rondas/:id/cobros', ventas.pendientesDeCobro],
   ['POST', 'rondas/:id/cobro', ventas.cobroEnCircuito],
   ['POST', 'inscripciones/:id/categoria', acciones.cambiarCategoria],
