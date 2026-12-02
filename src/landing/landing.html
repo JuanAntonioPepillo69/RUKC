@@ -19,8 +19,8 @@
 window.RUKC = {
   WHATSAPP_NUMERO: "%%WHATSAPP%%",
   WHATSAPP_MENSAJE: "Hola, tengo una duda sobre la R3 de RaceUp en Kart&Fun Málaga.",
-  PLAZAS_TOTAL: 100,
-  PLAZAS_OCUPADAS: 82,
+  PLAZAS_TOTAL: 50,
+  PLAZAS_OCUPADAS: 41,
   PRECIO_DESDE: 99,
   PIXEL_ID: "%%PIXEL_ID%%",
   VIDEO: "/lp/video/r1-mijas.mp4", // vídeo alojado en la propia web (public/lp/video). Vacío = solo póster.
@@ -406,7 +406,7 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
 
     <div class="hero-under">
       <a class="cta" href="/inscripcion?ronda=3" data-reserva>Reservar mi plaza · %%RESERVA%% €</a>
-      <span class="scarce-chip"><span class="pulse"></span>Solo <b class="tnum">&nbsp;100&nbsp;</b> plazas · quedan <b class="tnum" data-quedan>&nbsp;18&nbsp;</b></span>
+      <span class="scarce-chip"><span class="pulse"></span>Solo <b class="tnum" data-total>&nbsp;50&nbsp;</b> plazas · quedan <b class="tnum" data-quedan>&nbsp;9&nbsp;</b></span>
       <span class="miniproof"><b>6</b> carreras · <b>6</b> circuitos · <b>+100</b> pilotos en la Temporada 1</span>
     </div>
   </div>
@@ -528,14 +528,14 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
   <div class="wrap">
     <div class="shead reveal">
       <span class="eyebrow solo">Temporada 2 · Acceso anticipado</span>
-      <h2 style="font-weight:900;font-size:clamp(30px,5vw,50px)">La parrilla es de 100. Nada más.</h2>
+      <h2 style="font-weight:900;font-size:clamp(30px,5vw,50px)">La parrilla es de <span data-total>50</span>. Nada más.</h2>
       <p class="body" style="margin-top:16px;color:var(--muted)">Cada plaza es un piloto fijo de la Temporada 2. Cuando se llena, se cierra: no metemos más karts para que la igualdad y el nivel se mantengan carrera tras carrera.</p>
     </div>
 
     <div class="parrilla-wrap reveal" data-trig="grid">
       <div class="parrilla-top">
-        <div class="big tnum"><span class="countup" data-to="82" data-ocupadas>0</span><span>/100 ocupadas</span></div>
-        <div class="left"><span class="pulse"></span>Quedan <span class="tnum" data-quedan>18</span> plazas</div>
+        <div class="big tnum"><span class="countup" data-to="41" data-ocupadas>0</span><span>/<span data-total>50</span> ocupadas</span></div>
+        <div class="left"><span class="pulse"></span>Quedan <span class="tnum" data-quedan>9</span> plazas</div>
       </div>
       <div class="parrilla" id="parrilla" aria-hidden="true"></div>
       <div class="parrilla-legend">
@@ -620,7 +620,7 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
     <div class="shead reveal">
       <span class="eyebrow solo">Empieza aquí</span>
       <h2 style="font-weight:900;font-size:clamp(30px,5.2vw,50px)">Reserva tu plaza en la parrilla</h2>
-      <p class="body" style="margin-top:14px;color:var(--muted)">Asegura tu sitio en la R3 con %%RESERVA%% €. Quedan <b class="tnum" data-quedan style="color:var(--paper)">18</b> de 100.</p>
+      <p class="body" style="margin-top:14px;color:var(--muted)">Asegura tu sitio en la R3 con %%RESERVA%% €. Quedan <b class="tnum" data-quedan style="color:var(--paper)">9</b> de <span data-total>50</span>.</p>
     </div>
 
     <div class="form-card reveal">
@@ -635,7 +635,7 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
       <a class="cta" href="/inscripcion?ronda=3" data-reserva>Reservar mi plaza · %%RESERVA%% €</a>
       <p class="pay-note">Los %%RESERVA%% € se descuentan del precio de la carrera. Pago seguro con tarjeta o Bizum.</p>
       <p class="doubts">¿Dudas? <a href="#" data-wa target="_blank" rel="noopener">Escríbenos por WhatsApp</a></p>
-      <p class="form-foot">Quedan <b class="tnum" data-quedan>18</b> plazas de 100 · Nos vemos en pista.</p>
+      <p class="form-foot">Quedan <b class="tnum" data-quedan>9</b> plazas de <span data-total>50</span> · Nos vemos en pista.</p>
     </div>
   </div>
 </section>
@@ -649,7 +649,7 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
 </footer>
 
 <div class="sticky">
-  <div class="mini">R3 · sáb 12 dic · K&amp;F Málaga · Quedan <b class="tnum" data-quedan>18</b> plazas</div>
+  <div class="mini">R3 · sáb 12 dic · K&amp;F Málaga · Quedan <b class="tnum" data-quedan>9</b> plazas</div>
   <a class="cta" href="/inscripcion?ronda=3" data-reserva>Reservar mi plaza · %%RESERVA%% €</a>
 </div>
 
@@ -666,6 +666,7 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
   // Todos los botones de reserva llevan a /inscripcion (pago). WhatsApp queda solo para dudas.
   document.querySelectorAll('[data-quedan]').forEach(function(el){el.textContent=quedan;});
   document.querySelectorAll('[data-ocupadas]').forEach(function(el){el.dataset.to=C.PLAZAS_OCUPADAS;});
+  document.querySelectorAll('[data-total]').forEach(function(el){el.textContent=C.PLAZAS_TOTAL;});
   var y=document.getElementById('year'); if(y)y.textContent=new Date().getFullYear();
   var waUrl="https://wa.me/"+C.WHATSAPP_NUMERO+"?text="+encodeURIComponent(C.WHATSAPP_MENSAJE);
   document.querySelectorAll('[data-wa]').forEach(function(a){a.href=waUrl;});
