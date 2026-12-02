@@ -25,6 +25,19 @@ import { RESERVA } from '../../config/reserva.js';
 </Doc>
 
 <script>
+  import { evento } from '../../scripts/pixel';
+
+  /**
+   * Purchase en el píxel: solo con el pago confirmado por Stripe (estado "pagada" y un pago confirmado), una vez por
+   * pago y con el mismo event_id que la API de conversiones (el id del pago), para que Meta no la cuente dos veces.
+   */
+  function compraAlPixel(pagoId: string | null, importeCent: number | null) {
+    if (!pagoId || !importeCent) return;
+    const clave = `rukc_purchase_${pagoId}`;
+    try { if (localStorage.getItem(clave)) return; localStorage.setItem(clave, '1'); } catch {}
+    evento('Purchase', { value: importeCent / 100, currency: 'EUR', content_name: 'Reserva de plaza T2' }, pagoId);
+  }
+
   const estado = document.getElementById('estado')!;
   const onboarding = document.getElementById('onboarding')!;
   let borrador: { token: string; codigo: string } | null = null;
@@ -40,6 +53,7 @@ import { RESERVA } from '../../config/reserva.js';
       const r = await res.json();
       if (r.estado === 'pagada') {
         mostrar(`Pago confirmado. Tu código de reserva es ${r.codigo}.`);
+        compraAlPixel(r.pago_id ?? null, r.importe_cent ?? null);
         if (r.onboarding_url) {
           (document.getElementById('onboarding-btn') as HTMLAnchorElement).href = r.onboarding_url;
           onboarding.hidden = false;

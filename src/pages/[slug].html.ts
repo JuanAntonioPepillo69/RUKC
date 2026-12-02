@@ -15,6 +15,7 @@ export const GET: APIRoute = async () => {
     .replaceAll('%%PIXEL_ID%%', LANDING.pixelId)
     .replaceAll('%%WHATSAPP%%', LANDING.whatsapp)
     .replaceAll('%%RESERVA%%', String(RESERVA.importe))
+    .replaceAll('%%PRECIO%%', String(RESERVA.precioCarrera))
     .replaceAll('%%RESTO%%', String(RESERVA.precioCarrera - RESERVA.importe));
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 };

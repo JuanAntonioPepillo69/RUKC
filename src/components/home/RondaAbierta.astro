@@ -1,0 +1,78 @@
+---
+// Próxima ronda con la inscripción abierta: lo primero que se ve en la portada (también en el móvil sin hacer scroll).
+// Fecha, hora, circuito y cierre salen de src/data/calendario.ts al compilar. Las plazas libres por categoría se piden
+// a /api/catalogo y se enseñan con la regla del 18 % (lib/plazas.js); mientras no llegan, se lee un texto sin cifras.
+// Pasado el cierre (23:59 de Madrid), el bloque se oculta hasta el siguiente despliegue.
+import { CIRCUITOS, finDeCierre, partesFecha, proximaRonda, cierreDe } from '../../data/calendario';
+import { RESERVA } from '../../config/reserva.js';
+
+const r = proximaRonda();
+const f = r ? partesFecha(r.fecha) : null;
+const c = r ? partesFecha(cierreDe(r)) : null;
+const titulo = r && f
+  // Espacios que no parten la línea dentro de cada trozo, para que el móvil no deje "12:00" y "H" en líneas distintas.
+  ? [`Ronda ${r.ronda}`, `${f.dia} ${f.num} ${f.mes.slice(0, 3)}`, r.hora ? `${r.hora} h` : null, CIRCUITOS[r.circuito].nombre]
+    .filter(Boolean).map((t) => String(t).replace(/ /g, '\u00a0')).join(' · ').toUpperCase()
+  : '';
+---
+{r && f && c && (
+  <section class="ronda" aria-labelledby="ronda-titulo" data-ronda={r.ronda} data-fecha={r.fecha} data-fin-cierre={finDeCierre(r)}>
+    <div class="wrap ronda__in">
+      <p class="ronda__tag"><span class="ronda__pulse" aria-hidden="true"></span>Inscripción abierta</p>
+      <h2 class="ronda__titulo" id="ronda-titulo">{titulo}</h2>
+      <p class="ronda__plazas" data-plazas aria-live="polite">Plazas limitadas en Ligeros y Pesados</p>
+      <p class="ronda__cierre">Cierre de inscripciones: <strong>{c.num} {c.mes.toUpperCase()}</strong></p>
+      <a class="btn btn--gold ronda__cta" href={`/inscripcion?ronda=${r.ronda}`}>RESERVA TU PLAZA CON {RESERVA.importe} €</a>
+      <p class="ronda__precio">{RESERVA.precioCarrera} € la carrera: {RESERVA.importe} € ahora y el resto el día de la carrera</p>
+    </div>
+  </section>
+)}
+
+<script>
+  import { plazasVisibles, textoPlazas } from '../../../lib/plazas.js';
+
+  const caja = document.querySelector<HTMLElement>('.ronda');
+  if (caja) {
+    if (Date.now() > Date.parse(caja.dataset.finCierre!)) caja.hidden = true;
+    else {
+      const numero = Number(caja.dataset.ronda);
+      const ctl = new AbortController();
+      setTimeout(() => ctl.abort(), 8000);
+      fetch('/api/catalogo', { signal: ctl.signal })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((cat) => {
+          const ronda = cat?.rondas?.find((x: { numero: number }) => x.numero === numero);
+          if (!ronda?.categorias?.length) return;
+          const texto = textoPlazas(plazasVisibles(ronda.categorias));
+          if (texto) caja.querySelector('[data-plazas]')!.textContent = texto;
+        })
+        .catch(() => {});
+    }
+  }
+</script>
+
+<style>
+  .ronda {
+    position: relative; z-index: 2;
+    padding: calc(64px + env(safe-area-inset-top, 0px)) 0 26px;
+    background:
+      radial-gradient(120% 90% at 50% 0%, rgba(212, 166, 42, 0.16), transparent 60%),
+      var(--ink);
+    border-bottom: 1px solid var(--line);
+  }
+  .ronda[hidden] { display: none; }
+  .ronda__in { display: grid; justify-items: center; gap: 10px; text-align: center; }
+  .ronda__tag {
+    display: inline-flex; align-items: center; gap: 8px; margin: 0;
+    font-family: var(--font-display); font-weight: 700; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold);
+  }
+  .ronda__pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--red); animation: ronda-pulse 2.2s infinite; }
+  @keyframes ronda-pulse { 0% { box-shadow: 0 0 0 0 rgba(209, 0, 7, 0.5); } 70% { box-shadow: 0 0 0 8px rgba(209, 0, 7, 0); } 100% { box-shadow: 0 0 0 0 rgba(209, 0, 7, 0); } }
+  .ronda__titulo { font-weight: 900; font-size: clamp(22px, 3.4vw, 40px); letter-spacing: -0.01em; line-height: 1.12; max-width: 22em; }
+  .ronda__plazas { margin: 2px 0 0; font-weight: 700; font-size: 16px; color: var(--gold-hi); }
+  .ronda__cierre { margin: 0; font-size: 15px; color: #dcd8cf; }
+  .ronda__cierre strong { color: var(--paper); }
+  .ronda__cta { margin-top: 8px; width: min(100%, 420px); font-size: 17px; }
+  .ronda__precio { margin: 0; font-size: 13px; color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) { .ronda__pulse { animation: none; } }
+</style>
