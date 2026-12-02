@@ -3,13 +3,13 @@
 // La conecta montarCalculadora() (src/lib/ficha/guia-peso.ts). Con `usar`, ofrece pasar el peso sugerido a la ficha.
 import { CASCO_KG, FORMAS_DE_PESARSE } from '../lib/ficha/peso';
 
-interface Props { usar?: boolean; abierta?: boolean }
-const { usar = false, abierta = false } = Astro.props;
+interface Props { usar?: boolean; abierta?: boolean; titulo?: string }
+const { usar = false, abierta = false, titulo = '¿Qué categoría me toca? Calcúlalo con tu báscula' } = Astro.props;
 const formas = Object.entries(FORMAS_DE_PESARSE);
 const suma = ([a, b]: [number, number]) => (a === b ? `${String(a).replace('.', ',')} kg` : `de ${a} a ${b} kg`);
 ---
 <details class="guia-peso" data-calc open={abierta}>
-  <summary>¿Qué categoría me toca? Calcúlalo con tu báscula</summary>
+  <summary>{titulo}</summary>
   <div class="guia-peso__cuerpo">
     <p>La categoría sale del <strong>peso de competición</strong>: tu peso con la ropa, las zapatillas, los guantes y las protecciones con los que vas a correr, más {String(CASCO_KG).replace('.', ',')} kg fijos del casco (Art. 23 bis).</p>
     <ul class="guia-peso__cortes">

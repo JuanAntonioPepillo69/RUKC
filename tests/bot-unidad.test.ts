@@ -6,7 +6,7 @@ import { firmar, firmaValida } from '../lib/whatsapp/signature.js';
 import { construirPlantilla } from '../lib/whatsapp/templates.js';
 import { buscar, textoParaPrompt } from '../lib/bot/kb.js';
 import { limpiarTexto, EMOJI } from '../lib/bot/turn.js';
-import { martesAnterior } from '../lib/bot/datos.js';
+import { cierreInscripcion, martesAnterior } from '../lib/bot/datos.js';
 import { DEFINICIONES } from '../lib/bot/tools.js';
 import { BAJA_EXACTA, contenidoEntrante } from '../lib/whatsapp/entrante.js';
 import { calendarioSemilla, htmlATexto, leerSemilla } from '../db/kb-sembrar.mjs';
@@ -63,7 +63,13 @@ test('limpieza: sin emojis ni markdown', () => {
   assert.equal((t.match(EMOJI) ?? []).length, 0);
 });
 
-test('cierre de inscripción: martes anterior a la ronda', () => {
+test('cierre de inscripción: miércoles anterior a la ronda (R3: miércoles 9 de diciembre)', () => {
+  assert.equal(cierreInscripcion('2026-12-12'), '2026-12-09');
+  assert.equal(cierreInscripcion('2026-11-22'), '2026-11-18');
+  assert.equal(cierreInscripcion('2026-12-09'), '2026-12-02');
+});
+
+test('martes anterior a la ronda', () => {
   assert.equal(martesAnterior('2026-12-12'), '2026-12-08');
   assert.equal(martesAnterior('2026-11-22'), '2026-11-17');
   assert.equal(martesAnterior('2026-12-08'), '2026-12-01');

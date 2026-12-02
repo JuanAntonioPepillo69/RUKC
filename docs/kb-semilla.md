@@ -60,7 +60,7 @@ Nota para Claude Code: este calendario debe salir de la tabla de rondas de la BD
 - R6 · sábado 24 de abril de 2027 · Kart&Fun Estepona
 - R7 · sábado 5 de junio de 2027 · Karting Mijas
 - R8 · sábado 3 de julio de 2027 · Karting Campillos · Final y gala
-- La inscripción de cada ronda cierra el martes anterior a la carrera, o antes si se llena la parrilla.
+- La inscripción de cada ronda cierra el miércoles anterior a la carrera a las 23:59, o antes si se llena la parrilla.
 - Plazas por ronda: 100 (50 Ligeros y 50 Pesados).
 - Por ronda: hora de acreditación, hora de briefing y enlace de Google Maps: [JOHN: rellenar en la tabla de rondas, al menos para R2 y R3]
 

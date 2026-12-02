@@ -51,7 +51,7 @@ export const PREGUNTAS = [
       },
       {
         p: '¿Hasta cuándo me puedo inscribir? ¿Y si está completo?',
-        r: 'La inscripción de cada ronda cierra el martes anterior a la carrera, o antes si se llenan las plazas de tu categoría. Si tu categoría está completa o cerrada, apúntate a la lista de espera escribiéndonos por WhatsApp: si se libera una plaza, avisamos por orden de llegada y tienes un plazo para reservarla.',
+        r: 'La inscripción de cada ronda cierra el miércoles anterior a la carrera a las 23:59, o antes si se llenan las plazas de tu categoría. Si tu categoría está completa o cerrada, apúntate a la lista de espera escribiéndonos por WhatsApp: si se libera una plaza, avisamos por orden de llegada y tienes un plazo para reservarla.',
       },
     ],
   },

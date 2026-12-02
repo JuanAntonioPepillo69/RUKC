@@ -254,6 +254,18 @@ section{position:relative;z-index:1;padding:84px 0}
 /* ---------- próxima ronda ---------- */
 .r2{padding:0 0 70px}
 @media(max-width:640px){.r2{padding-bottom:50px}}
+.r3-top{padding:18px 0 22px;text-align:center;border-bottom:1px solid var(--line-n);
+  background:radial-gradient(120% 100% at 50% 0%,rgba(212,166,42,.16),transparent 62%)}
+.r3-top .wrap{display:flex;flex-direction:column;align-items:center;gap:8px}
+.r3-top p{margin:0}
+.r3-top__tag{display:inline-flex;align-items:center;gap:8px;font-family:"Archivo";font-weight:800;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.r3-top__tag .pulse{width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 2.2s infinite}
+.r3-top__t{font-family:"Archivo";font-weight:900;font-size:clamp(20px,3.4vw,30px);line-height:1.15;letter-spacing:-.01em;max-width:22em}
+.r3-top__plazas{font-weight:700;font-size:15.5px;color:var(--gold-hi)}
+.r3-top__cierre{font-size:14.5px;color:var(--muted)}
+.r3-top__cierre b{color:var(--paper)}
+.r3-top__cta{margin-top:6px;width:min(100%,420px);font-size:16.5px}
+.r3-top__precio{font-size:12.5px;color:var(--muted)}
 .r2-bar{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 16px;
   background:linear-gradient(90deg,rgba(212,166,42,.06),rgba(212,166,42,.16),rgba(212,166,42,.06));border-bottom:1px solid var(--line);
   font-size:14px;color:var(--paper);text-decoration:none;position:relative;z-index:1}
@@ -375,12 +387,18 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
   </div>
 </header>
 
-<!-- PRÓXIMA RONDA: aviso fino arriba (la ficha completa va después del vídeo) -->
-<a class="r2-bar" href="/inscripcion?ronda=3" data-reserva>
-  <span class="pulse" aria-hidden="true"></span>
-  <span class="r2-bar__txt"><span class="r2-bar__open">Inscripción abierta · </span><b>R3</b> · Sáb 12 dic · <span class="r2-bar__k">Kart&amp;Fun </span>Málaga</span>
-  <span class="r2-bar__go">Reservar →</span>
-</a>
+<!-- PRÓXIMA RONDA: lo primero que se ve, también en el móvil sin hacer scroll (la ficha completa va después del vídeo).
+     Las plazas por categoría las rellena el script con /api/catalogo y la regla del 18 %. -->
+<section class="r3-top" aria-labelledby="r3-top-t">
+  <div class="wrap">
+    <p class="r3-top__tag"><span class="pulse" aria-hidden="true"></span>Inscripción abierta</p>
+    <p class="r3-top__t" id="r3-top-t">RONDA&nbsp;3 · SÁBADO&nbsp;12&nbsp;DIC · 12:00&nbsp;H · KART&amp;FUN&nbsp;MÁLAGA</p>
+    <p class="r3-top__plazas" data-plazas-cat aria-live="polite">Plazas limitadas en Ligeros y Pesados</p>
+    <p class="r3-top__cierre">Cierre de inscripciones: <b>9 DICIEMBRE</b></p>
+    <a class="cta r3-top__cta" href="/inscripcion?ronda=3" data-reserva>RESERVA TU PLAZA CON %%RESERVA%% €</a>
+    <p class="r3-top__precio">%%PRECIO%% € la carrera: %%RESERVA%% € ahora y el resto el día de la carrera</p>
+  </div>
+</section>
 
 <!-- HERO -->
 <section class="hero center">
@@ -422,7 +440,7 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
         <ul class="r2-facts">
           <li><b>99 €</b> la carrera</li>
           <li>Reserva con <b>%%RESERVA%% €</b> (se descuentan)</li>
-          <li>Cierre: <b>martes 8 dic</b></li>
+          <li>Cierre: <b>miércoles 9 dic, 23:59</b></li>
         </ul>
       </div>
       <a class="cta" href="/inscripcion?ronda=3" data-reserva>Reservar mi plaza · %%RESERVA%% €</a>
@@ -543,7 +561,7 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
         <span><i style="border:1px solid var(--gold)"></i><b>Libre</b> · disponible ahora</span>
       </div>
       <div class="offer-row">
-        <div class="price"><b class="tnum">99€</b> por carrera<small>Reserva tu plaza con %%RESERVA%% €, que se descuentan del precio: después solo pagas %%RESTO%% €. Próxima: R3, sábado 12 de diciembre en Kart&amp;Fun Málaga. Cierre de inscripción: martes 8 de diciembre.</small></div>
+        <div class="price"><b class="tnum">%%PRECIO%% €</b> la carrera<small>Reserva tu plaza con %%RESERVA%% €, que se descuentan del precio: después solo pagas %%RESTO%% €. Próxima: R3, sábado 12 de diciembre en Kart&amp;Fun Málaga. Cierre de inscripción: miércoles 9 de diciembre a las 23:59.</small></div>
         <a class="cta" href="/inscripcion?ronda=3" data-reserva><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.8 5.9 21.4l1.5-6.8L2.2 9l6.9-.7z"/></svg>Reservar mi plaza · %%RESERVA%% €</a>
       </div>
     </div>
@@ -587,7 +605,7 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
       <details><summary>¿Cómo es un día de carrera?<span class="plus"></span></summary><div class="a">Entrenamientos libres, clasificación y dos carreras por jornada, con la final decidiéndolo todo. Formato Fórmula 1, en un solo día.</div></details>
       <details><summary>¿Dónde se corre?<span class="plus"></span></summary><div class="a">Rotamos entre los mejores circuitos de la zona: Campillos, Mijas, KartFun Málaga, KartFun Estepona, Karting del Sol y Karting Granada. Todos a menos de 90 km de Málaga, de Granada a Estepona.</div></details>
       <details><summary>¿Cuánto cuesta?<span class="plus"></span></summary><div class="a">99€ por carrera. Para asegurar tu plaza pagas una reserva de %%RESERVA%% € con tarjeta o Bizum, que se descuenta del precio: después solo te quedan %%RESTO%% €. Las condiciones de temporada completa, con mejores precios en el acceso anticipado, te las contamos por WhatsApp después de reservar.</div></details>
-      <details><summary>¿Tengo que hacer toda la temporada?<span class="plus"></span></summary><div class="a">No. Puedes empezar por una sola carrera desde 99€. Y si vas a por la temporada entera, tienes un precio exclusivo que solo abrimos ahora, en el acceso anticipado.</div></details>
+      <details><summary>¿Tengo que hacer toda la temporada?<span class="plus"></span></summary><div class="a">No. Puedes empezar por una sola carrera: 99 € la carrera. Y si vas a por la temporada entera, tienes un precio exclusivo que solo abrimos ahora, en el acceso anticipado.</div></details>
       <details><summary>¿Qué necesito llevar?<span class="plus"></span></summary><div class="a">El kart lo ponemos nosotros. Ven con ropa cómoda y ganas; del equipo de seguridad te informamos al confirmar tu plaza.</div></details>
       <details><summary>¿Es seguro? ¿Y si hay un toque?<span class="plus"></span></summary><div class="a">Hay comisarios en pista y un reglamento con penalizaciones por contacto. Se pelea duro, pero limpio: la seguridad y el juego limpio van primero.</div></details>
     </div>
@@ -630,7 +648,7 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
         <li>Precio de la carrera <b class="tnum">99 €</b></li>
         <li>Reserva ahora <b class="tnum">%%RESERVA%% €</b></li>
         <li>Resto, después <b class="tnum">%%RESTO%% €</b></li>
-        <li>Cierre de inscripción <b>Martes 8 de diciembre</b></li>
+        <li>Cierre de inscripción <b>Miércoles 9 de diciembre, 23:59</b></li>
       </ul>
       <a class="cta" href="/inscripcion?ronda=3" data-reserva>Reservar mi plaza · %%RESERVA%% €</a>
       <p class="pay-note">Los %%RESERVA%% € se descuentan del precio de la carrera. Pago seguro con tarjeta o Bizum.</p>
@@ -676,12 +694,13 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
 
   // build grid
   var grid=document.getElementById('parrilla');
-  if(grid){var fr=document.createDocumentFragment();
+  function buildGrid(){if(!grid)return;var fr=document.createDocumentFragment();
     for(var i=0;i<C.PLAZAS_TOTAL;i++){var c=document.createElement('span');
       if(i<C.PLAZAS_OCUPADAS){c.className='cell filled';c.style.transitionDelay=(RM?0:(i*7))+'ms';}
       else{c.className='cell open';if(i>=C.PLAZAS_TOTAL-3)c.className+=' hot';}
       fr.appendChild(c);}
-    grid.appendChild(fr);}
+    grid.innerHTML='';grid.appendChild(fr);}
+  buildGrid();
 
   // count-up
   function countUp(el){
@@ -733,7 +752,8 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
     try{if(window.fbq)fbq('trackCustom','VideoPlay',{video:'R1 Mijas'});}catch(e){}
   });
 
-  // Reserva con pago online: marca que viene de la landing (para medir la compra en Meta) e InitiateCheckout en el píxel
+  // Reserva con pago online. El clic en "Reservar" es un evento propio (ClicReserva): InitiateCheckout se manda en
+  // /inscripcion al pulsar el botón de pagar, y Purchase solo con el pago confirmado.
   // Atribución (D1): la landing es la llegada desde anuncios; se guarda siempre como última llegada, con sus UTM y fbclid.
   // Misma lógica que src/scripts/origen.ts. Sin datos personales.
   try{(function(){var u=new URL(location.href),d={},ks=['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid'];
@@ -742,9 +762,58 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
     d.landing_path=location.pathname;if(ext)d.referrer=ext;d.capturada_en=new Date().toISOString();
     var o=JSON.stringify(d);localStorage.setItem('rukc_origen',o);if(!localStorage.getItem('rukc_origen_primero'))localStorage.setItem('rukc_origen_primero',o);
   })();}catch(e){}
+  // Los botones de reserva llevan los UTM de la llegada a /inscripcion (por si el navegador de Instagram o Facebook no
+  // conserva el almacenamiento local). Misma lógica que src/scripts/origen.ts.
+  try{(function(){var u=new URL(location.href),utm={};
+    ['utm_source','utm_medium','utm_campaign','utm_content'].forEach(function(k){var v=u.searchParams.get(k);if(v)utm[k]=v.slice(0,300);});
+    if(!Object.keys(utm).length)return;
+    document.querySelectorAll('a[href^="/inscripcion"]').forEach(function(a){var x=new URL(a.getAttribute('href'),location.origin);
+      Object.keys(utm).forEach(function(k){if(!x.searchParams.has(k))x.searchParams.set(k,utm[k]);});a.setAttribute('href',x.pathname+x.search);});
+  })();}catch(e){}
   document.querySelectorAll('[data-reserva]').forEach(function(a){a.addEventListener('click',function(){
-    try{if(window.fbq)fbq('track','InitiateCheckout',{value:%%RESERVA%%,currency:'EUR',content_name:'Reserva T2 R3'});}catch(e){}
+    try{if(window.fbq)fbq('trackCustom','ClicReserva',{value:%%RESERVA%%,currency:'EUR',content_name:'Reserva T2 R3'});}catch(e){}
   });});
+
+  // Plazas reales por categoría desde /api/catalogo, con la regla de John: como mucho se enseña el 18 % del total
+  // (50 → 9); si las libres de verdad suman menos, las reales. Misma lógica que lib/plazas.js: si cambias una, cambia la otra.
+  // Si el catálogo no responde, se queda lo de arriba (PLAZAS_TOTAL y PLAZAS_OCUPADAS).
+  function plazasVisibles(cats){
+    var total=0,suma=0,l=cats.map(function(c){total+=Math.max(0,+c.plazas||0);var r=c.estado==='abierta'?Math.max(0,Math.floor(+c.libres||0)):0;suma+=r;return {codigo:c.codigo,real:r,n:r};});
+    var tope=Math.floor(total*0.18+1e-9),out={};
+    if(suma>tope){
+      l.forEach(function(c){c.n=Math.min(1,c.real,tope);});
+      var resto=tope-l.reduce(function(s,c){return s+c.n;},0),pend=l.reduce(function(s,c){return s+c.real-c.n;},0);
+      if(resto>0&&pend>0){
+        var ps=l.map(function(c){var e=resto*(c.real-c.n)/pend;return {c:c,e:Math.floor(e),f:e-Math.floor(e)};});
+        ps.forEach(function(p){p.c.n+=p.e;resto-=p.e;});
+        ps.sort(function(a,b){return (b.f-a.f)||(b.c.real-a.c.real);});
+        ps.forEach(function(p){if(resto>0&&p.c.n<p.c.real){p.c.n++;resto--;}});
+      }
+    }
+    l.forEach(function(c){out[c.codigo]=c.n;});
+    return {total:total,quedan:l.reduce(function(s,c){return s+c.n;},0),por:out};
+  }
+  function textoPlazas(v){
+    var ps=[['LIG','Ligeros'],['PES','Pesados']].filter(function(p){return p[0] in v.por;}).map(function(p){return {n:v.por[p[0]],nombre:p[1]};});
+    if(!ps.length)return '';
+    if(ps.every(function(p){return p.n<=0;}))return 'Plazas completas: apúntate a la lista de espera';
+    var dicho=false;
+    return ps.map(function(p){if(p.n<=0)return p.nombre+' completo';var t=(dicho?'':'Quedan ')+p.n+' en '+p.nombre;dicho=true;return t;}).join(' · ');
+  }
+  try{var ctl=window.AbortController?new AbortController():null;if(ctl)setTimeout(function(){ctl.abort();},8000);
+    fetch('/api/catalogo',ctl?{signal:ctl.signal}:{}).then(function(r){return r.ok?r.json():null;}).then(function(cat){
+      var r=cat&&cat.rondas&&cat.rondas.filter(function(x){return x.numero===3;})[0];
+      if(!r||!r.categorias||!r.categorias.length)return;
+      var v=plazasVisibles(r.categorias),t=textoPlazas(v);
+      if(t)document.querySelectorAll('[data-plazas-cat]').forEach(function(el){el.textContent=t;});
+      if(!v.total)return;
+      C.PLAZAS_TOTAL=v.total;C.PLAZAS_OCUPADAS=v.total-v.quedan;
+      document.querySelectorAll('[data-quedan]').forEach(function(el){el.textContent=v.quedan;});
+      document.querySelectorAll('[data-total]').forEach(function(el){el.textContent=v.total;});
+      document.querySelectorAll('[data-ocupadas]').forEach(function(el){el.dataset.to=C.PLAZAS_OCUPADAS;if(once.grid)el.textContent=C.PLAZAS_OCUPADAS;});
+      buildGrid();
+    }).catch(function(){});
+  }catch(e){}
 
   // pixel + consent
   function loadPixel(){if(window._px)return;window._px=1;

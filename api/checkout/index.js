@@ -2,7 +2,8 @@
 // 1. Valida la solicitud guardada y comprueba el cupo: cerrado → mensaje y lista de espera; lleno pero abierto → sigue
 //    (la inscripción se marcará con sobrecupo).
 // 2. Pasa la solicitud a enviada con las versiones de los documentos aceptados.
-// 3. Tarjeta: sesión de Stripe por el importe de reserva, caduca a los 30 min, metadatos solo con solicitud_id.
+// 3. Tarjeta: sesión de Stripe por el importe de reserva, caduca a los 30 min, metadatos con solicitud_id y los UTM de
+//    la llegada (ningún dato personal).
 //    Bizum: número, titular, importe y código RK-XXXX; el enlace de WhatsApp lleva solo el código.
 // 4. Lead a Meta solo si hay consentimiento de medición.
 // Diseño: F1 paso 5 y F2 paso 2.
@@ -28,9 +29,11 @@ function estadoCupo(cupos, categoria) {
   return cupos.find((c) => c.codigo === categoria)?.estado_inscripcion ?? 'cerrada';
 }
 
-/** Parámetros de la sesión de Checkout. Ningún dato personal en los metadatos: solo solicitud_id. */
+export const CLAVES_UTM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'];
+
+/** Parámetros de la sesión de Checkout. Ningún dato personal en los metadatos: solicitud_id y los UTM de la llegada. */
 export function parametrosSesion(s, origen, ahora = Date.now()) {
-  return new URLSearchParams({
+  const p = new URLSearchParams({
     mode: 'payment',
     locale: 'es',
     customer_email: s.pagador_email,
@@ -47,6 +50,14 @@ export function parametrosSesion(s, origen, ahora = Date.now()) {
     success_url: `${origen}/inscripcion/confirmada`,
     cancel_url: `${origen}/inscripcion?cancelado=1`,
   });
+  // UTM de la llegada en la sesión y en el pago, para verlos en Stripe (valores de hasta 500 caracteres).
+  for (const k of CLAVES_UTM) {
+    const v = typeof s[k] === 'string' ? s[k].trim().slice(0, 500) : '';
+    if (!v) continue;
+    p.set(`metadata[${k}]`, v);
+    p.set(`payment_intent_data[metadata][${k}]`, v);
+  }
+  return p;
 }
 
 async function enviarLead(s, request) {
@@ -85,8 +96,13 @@ export async function POST(request) {
         `SELECT s.*, t.importe_reserva_cent, r.numero AS ronda_numero, r.fecha::text AS ronda_fecha, r.estado AS ronda_estado,
            ci.nombre AS circuito,
            (SELECT a.fbc FROM atribucion a WHERE a.solicitud_id = s.id AND a.fbc IS NOT NULL ORDER BY a.capturada_en DESC LIMIT 1) AS fbc,
-           (SELECT a.fbp FROM atribucion a WHERE a.solicitud_id = s.id AND a.fbp IS NOT NULL ORDER BY a.capturada_en DESC LIMIT 1) AS fbp
+           (SELECT a.fbp FROM atribucion a WHERE a.solicitud_id = s.id AND a.fbp IS NOT NULL ORDER BY a.capturada_en DESC LIMIT 1) AS fbp,
+           u.utm_source, u.utm_medium, u.utm_campaign, u.utm_content
          FROM solicitud_inscripcion s
+         LEFT JOIN LATERAL (
+           SELECT a.utm_source, a.utm_medium, a.utm_campaign, a.utm_content FROM atribucion a
+           WHERE a.solicitud_id = s.id AND coalesce(a.utm_source, a.utm_medium, a.utm_campaign, a.utm_content) IS NOT NULL
+           ORDER BY a.capturada_en DESC LIMIT 1) u ON true
          JOIN temporada t ON t.id = s.temporada_id
          LEFT JOIN ronda r ON r.id = s.ronda_id
          LEFT JOIN circuito ci ON ci.id = r.circuito_id

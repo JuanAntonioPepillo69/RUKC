@@ -1,7 +1,8 @@
 // POST /api/solicitud  · crea el borrador del formulario en cuanto hay un teléfono o un email válido.
 //                        Devuelve un token que el navegador guarda en sessionStorage para seguir editándolo.
 // PATCH /api/solicitud · actualiza el borrador (token en la cabecera Authorization: Bearer <token>).
-// Guarda la atribución (rukc_origen) y el consentimiento de medición. Límite de peticiones y campo trampa.
+// Guarda la atribución (rukc_origen, con los UTM de la llegada), el consentimiento de medición y "¿Cómo nos has
+// conocido?". Límite de peticiones y campo trampa.
 // Diseño: F1 pasos 1–4.
 import { guardarAtribucion, limpiarOrigen } from '../lib/atribucion.js';
 import { conTransaccion } from '../lib/db.js';
@@ -26,6 +27,22 @@ async function rondaValida(c, rondaId, temporadaId) {
 }
 
 const sinCambios = (e) => /solicitud_contacto/.test(e.message);
+
+/**
+ * "¿Cómo nos has conocido?" en su propia sentencia, dentro de un punto de guardado: si la migración 0020 aún no está
+ * aplicada (columna inexistente, 42703), el dato no se guarda y la reserva sigue.
+ */
+async function guardarComoNosConocio(c, solicitudId, valor) {
+  await c.query('SAVEPOINT como_nos_conocio');
+  try {
+    await c.query('UPDATE solicitud_inscripcion SET como_nos_conocio = $2 WHERE id = $1', [solicitudId, valor ?? null]);
+    await c.query('RELEASE SAVEPOINT como_nos_conocio');
+  } catch (e) {
+    await c.query('ROLLBACK TO SAVEPOINT como_nos_conocio');
+    if (e.code !== '42703') throw e;
+    console.warn('solicitud: falta la columna como_nos_conocio (migración 0020)');
+  }
+}
 
 export async function POST(request) {
   if (!origenValido(request)) return json({ error: 'Origen no permitido.' }, 403);
@@ -67,6 +84,7 @@ export async function POST(request) {
         await c.query(`UPDATE solicitud_inscripcion SET ${v2.map((k, i) => `${k} = $${i + 2}`).join(', ')} WHERE id = $1`,
           [s.id, ...v2.map((k) => (k === 'piloto_menor' || k === 'acepta_whatsapp_novedades' ? Boolean(campos[k]) : campos[k]))]);
       }
+      if (campos.como_nos_conocio !== undefined) await guardarComoNosConocio(c, s.id, campos.como_nos_conocio);
       const extra = { consentimiento: consentimiento_medicion, fbc, fbp };
       await guardarAtribucion(c, s.id, [limpiarOrigen(origen.primero, extra), limpiarOrigen(origen.ultimo, extra)]);
       return s;
@@ -111,6 +129,9 @@ export async function PATCH(request) {
       await c.query(
         `UPDATE solicitud_inscripcion SET ${[...sets, 'ultimo_guardado_en = now()'].join(', ')} WHERE id = $1`,
         [s.id, ...cols.map((k) => datos[k])]);
+      if ('como_nos_conocio' in datos && (datos.como_nos_conocio ?? null) !== (s.como_nos_conocio ?? null)) {
+        await guardarComoNosConocio(c, s.id, datos.como_nos_conocio);
+      }
       return { codigo: s.codigo, estado: s.estado };
     }, { actor: 'publico', ip: ipCliente(request) });
     if (r.limite) return json({ error: 'Demasiadas peticiones. Espera unos minutos.' }, 429);

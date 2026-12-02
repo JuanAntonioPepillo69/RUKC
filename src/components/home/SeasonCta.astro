@@ -17,7 +17,7 @@ const { rondas } = await cargarTemporada();
         Puedes correr una ronda suelta o la temporada entera con precio especial. Calendario, resultados y clasificación
         de cada categoría, en la página de la temporada.
       </p>
-      <p class="price" data-reveal>Desde <strong class="tnum">99 €</strong> por carrera</p>
+      <p class="price" data-reveal><strong class="tnum">99 €</strong> la carrera</p>
       <p class="cta__temporada" data-temporada-hasta={TC.hasta} data-reveal>
         Temporada completa: <strong class="tnum">{TC.precio} €</strong> por las {TC.rondas} rondas que quedan
         (sale a {(TC.precio / TC.rondas).toLocaleString('es-ES', { maximumFractionDigits: 2 })} € por ronda). <a href={whatsappUrl('Hola, quiero reservar la temporada completa de RUKC.')} target="_blank" rel="noopener">Resérvala por WhatsApp</a>.

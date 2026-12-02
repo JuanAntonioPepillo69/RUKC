@@ -1,6 +1,7 @@
 ---
-// Reserva de plaza (F1 y F2). Las rondas, los cupos y los importes se piden a /api/catalogo al cargar, porque los cupos
-// se abren y cierran a mano. Lo escrito se guarda como borrador (/api/solicitud) con un token en sessionStorage:
+// Reserva de plaza (F1 y F2). Las rondas salen ya en el HTML (src/data/calendario.ts), con la próxima abierta elegida
+// (o la de ?ronda=N), para no depender de la red en móviles lentos ni en el navegador de Instagram o Facebook. Después,
+// /api/catalogo pone el id de cada ronda, los cupos y los importes (los cupos se abren y cierran a mano). Lo escrito se guarda como borrador (/api/solicitud) con un token en sessionStorage:
 // tras 2 s sin escribir y al pasar de un bloque a otro. El pago lo prepara /api/checkout (tarjeta con Stripe o Bizum).
 import Base from '../layouts/Base.astro';
 import Header from '../components/Header.astro';
@@ -10,11 +11,21 @@ import { SITE, whatsappUrl } from '../config/site';
 import { BIZUM, RESERVA } from '../config/reserva.js';
 import { AVISO_BORRADORES_PROVISIONAL } from '../../lib/catalogo.js';
 import { AVISO_MENOR, AVISO_WHATSAPP, CASILLA_NOVEDADES, TEXTOS_FORMULARIO_V2 } from '../../lib/whatsapp/textos-formulario.js';
+import { CIRCUITOS, RONDAS, finDeCierre, partesFecha } from '../data/calendario';
 
 const conBizum = Boolean(BIZUM.numero);
 // Formulario v2 (fase 2 del bot): piloto menor con su tutor, aviso de WhatsApp y casilla de novedades. Se activa con la
 // variable FORM_V2=true en Vercel y un nuevo despliegue; sin ella queda el formulario anterior.
 const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
+
+// Rondas por celebrar al compilar. En el navegador se quitan al momento las que ya cerraron (23:59 de Madrid del día
+// de cierre) y se elige ?ronda=N o la primera abierta, sin esperar a /api/catalogo.
+const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
+const opcionesRonda = RONDAS.filter((r) => r.fecha >= hoy).map((r) => ({
+  numero: r.ronda,
+  fin: finDeCierre(r),
+  texto: `R${r.ronda} · ${partesFecha(r.fecha).corto}${r.hora ? ` · ${r.hora} h` : ''} · ${CIRCUITOS[r.circuito].nombre}`,
+}));
 ---
 <Base
   title="Reserva tu plaza | Temporada 2 | RUKC"
@@ -37,8 +48,7 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
 
       <div class="res__side">
         <p class="aviso" id="aviso">
-          <span class="aviso__tag" id="aviso-tag">Texto provisional</span>
-          <span id="aviso-texto">{AVISO_BORRADORES_PROVISIONAL}</span>
+          <span id="aviso-texto">{AVISO_BORRADORES_PROVISIONAL}</span>{' '}
           <a href="/privacidad" target="_blank" rel="noopener">Más información en la política de privacidad</a>
         </p>
 
@@ -54,22 +64,32 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
 
           <fieldset class="paso" data-paso="1">
             <label class="field"><span>Ronda</span>
-              <select name="ronda" required>
-                <option value="" disabled selected>Cargando rondas…</option>
+              <select name="ronda" id="sel-ronda" required>
+                {opcionesRonda.map((o) => <option value={`r${o.numero}`} data-numero={o.numero} data-fin={o.fin}>{o.texto}</option>)}
               </select>
             </label>
+            <script is:inline>
+              (function () {
+                var s = document.getElementById('sel-ronda');
+                if (!s) return;
+                var ahora = Date.now();
+                Array.prototype.slice.call(s.options).forEach(function (o) { if (ahora > Date.parse(o.getAttribute('data-fin'))) s.removeChild(o); });
+                var q = new URLSearchParams(location.search), pedida = q.get('ronda') || q.get('r');
+                var elegida = Array.prototype.filter.call(s.options, function (o) { return o.getAttribute('data-numero') === pedida; })[0] || s.options[0];
+                if (elegida) elegida.selected = true;
+              })();
+            </script>
             <label class="field"><span>Categoría</span>
               <select name="categoria" required>
-                <option value="" disabled selected>Elige una opción</option>
+                <option value="no_se" selected>Aún no lo sé</option>
                 <option value="LIG">Ligeros</option>
                 <option value="PES">Pesados</option>
-                <option value="no_se">Aún no lo sé</option>
               </select>
-              <small>Sale de tu peso con el equipo. Si dudas, elige "Aún no lo sé": te la asignamos con el peso que pongas en tu ficha de piloto.</small>
+              <small>Ligeros hasta 80 kg y Pesados desde 85 kg de peso de competición. Si estás entre 80,1 y 84,9 kg, eliges tú la categoría. Si no lo sabes, déjalo en "Aún no lo sé" y la confirmamos con tu ficha de piloto.</small>
               <small class="cupo" id="cupo" hidden></small>
             </label>
             <div class="compromiso" id="compromiso" hidden></div>
-            <GuiaPeso />
+            <GuiaPeso titulo="¿Cómo calculo mi peso?" />
           </fieldset>
 
           <fieldset class="paso" data-paso="2">
@@ -81,6 +101,15 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
             </label>
             <label class="field"><span>WhatsApp</span>
               <input name="telefono" type="tel" inputmode="tel" autocomplete="tel" placeholder="+34 600 00 00 00" required maxlength="30" />
+            </label>
+            <label class="field"><span>¿Cómo nos has conocido? <small class="opcional">(opcional)</small></span>
+              <select name="como_nos_conocio">
+                <option value="" selected>Elige una opción</option>
+                <option value="instagram_facebook">Instagram o Facebook</option>
+                <option value="amigo">Un amigo</option>
+                <option value="whatsapp">WhatsApp</option>
+                <option value="otro">Otro</option>
+              </select>
             </label>
             <label class="check">
               <input name="otra" type="checkbox" />
@@ -139,6 +168,7 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
                   <input type="radio" name="metodo" value="bizum" />
                   <span><strong>Bizum</strong><small>Al <span>{BIZUM.numero}</span></small></span>
                 </label>
+                <p class="pay__info" id="bizum-info" hidden>Con Bizum, al pulsar "Continuar con Bizum" te damos tu código de reserva: envía <span data-importe>{RESERVA.importe}</span> € al {BIZUM.numero} con ese código como concepto. Después mándanos la captura por WhatsApp y te confirmamos la plaza en cuanto comprobemos el pago.</p>
               </fieldset>
             )}
 
@@ -200,6 +230,9 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
 
 <script>
   import { montarCalculadora, pintarCompromiso } from '../lib/ficha/guia-peso';
+  import { plazasVisibles, textoPlazas } from '../../lib/plazas.js';
+  import { evento, medicionPermitida } from '../scripts/pixel';
+  import { CLAVES_UTM } from '../scripts/origen';
   type Categoria = { codigo: string; nombre: string; estado: string; plazas: number; libres: number };
   type Ronda = { id: string; numero: number; fecha: string; fecha_corta: string; circuito: string; aplazada: boolean; categorias: Categoria[] };
   type Catalogo = { reserva_cent: number; carrera_cent: number | null; rondas: Ronda[]; aviso_borradores: { texto: string; provisional: boolean } };
@@ -230,6 +263,17 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
   const ls = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
   const cookie = (n: string) => document.cookie.match(new RegExp(`(?:^|; )${n}=([^;]+)`))?.[1] ?? null;
   const origen = (k: string) => { try { return JSON.parse(ls(k) || 'null'); } catch { return null; } };
+  /** Si el navegador no guardó la llegada (almacenamiento bloqueado), los UTM que trae la URL de esta página. */
+  function origenDeUrl() {
+    const q = new URLSearchParams(location.search);
+    const o: Record<string, string> = {};
+    for (const k of [...CLAVES_UTM, 'fbclid']) { const v = q.get(k); if (v) o[k] = v.slice(0, 300); }
+    return Object.keys(o).length ? { ...o, landing_path: location.pathname, capturada_en: new Date().toISOString() } : null;
+  }
+  const esUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+  /** Id de la ronda elegida, solo cuando ya lo ha puesto /api/catalogo. */
+  const rondaId = () => (esUuid(selRonda.value) ? selRonda.value : null);
+  const numeroRonda = () => selRonda.selectedOptions[0]?.dataset.numero ?? '';
 
   let catalogo: Catalogo | null = null;
   let borrador: { token: string; codigo: string } | null = ss.leer(S_TOKEN);
@@ -238,16 +282,22 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
   let pasoMax = 1;
   let reservaEur = Number(el('importe').textContent);
 
-  // Medición en Meta solo para quien llegó desde la landing de anuncios y no rechazó sus cookies.
+  // Medición en Meta (píxel y API de conversiones) solo para quien llegó desde la landing de anuncios y no rechazó sus
+  // cookies, o las aceptó.
   const fbp = cookie('_fbp'), fbc = cookie('_fbc');
-  const medicion = ls('rukc_consent') !== 'no' && Boolean(fbp || ls('rukc_consent') === 'yes');
+  const medicion = medicionPermitida();
 
   const metodo = () => (form.elements.namedItem('metodo') as RadioNodeList | null)?.value === 'bizum' ? 'bizum' : 'tarjeta';
   const TEXTO = {
     tarjeta: { btn: () => `Pagar ${reservaEur} € y reservar`, foot: 'Pago seguro con Stripe. RUKC no ve ni guarda los datos de tu tarjeta.' },
     bizum: { btn: () => 'Continuar con Bizum', foot: 'Te mostramos el número y el código para enviar el Bizum.' },
   };
-  const pintarMetodo = () => { btn.textContent = TEXTO[metodo()].btn(); foot.textContent = TEXTO[metodo()].foot; };
+  const pintarMetodo = () => {
+    btn.textContent = TEXTO[metodo()].btn();
+    foot.textContent = TEXTO[metodo()].foot;
+    const info = document.getElementById('bizum-info');
+    if (info) info.hidden = metodo() !== 'bizum';
+  };
 
   const telValido = (v: string) => v.replace(/\D/g, '').length >= 9;
   const emailValido = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
@@ -257,7 +307,7 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
     const v = (n: string) => campo(n).value.trim();
     const email = v('email'), tel = v('telefono'), ptel = v('piloto_telefono');
     return {
-      ronda_id: selRonda.value || null,
+      ronda_id: rondaId(),
       categoria_elegida: selCat.value || null,
       pagador_nombre: v('nombre'),
       pagador_email: emailValido(email) ? email : '',
@@ -267,6 +317,7 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
       piloto_telefono: otra.checked && telValido(ptel) ? ptel : '',
       metodo_elegido: metodo(),
       paso_actual: pasoMax,
+      como_nos_conocio: campo<HTMLSelectElement>('como_nos_conocio').value || null,
       ...(v2 ? camposV2(v, tel) : { acepta_comunicaciones: campo('comunicaciones').checked }),
     };
   }
@@ -311,7 +362,7 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
     }
     const res = await pedir('POST', '/api/solicitud', {
       campos: c, consentimiento_medicion: medicion, fbc, fbp, sitio_web: trampa,
-      origen: { ultimo: origen('rukc_origen'), primero: origen('rukc_origen_primero') },
+      origen: { ultimo: origen('rukc_origen') ?? origenDeUrl(), primero: origen('rukc_origen_primero') ?? origenDeUrl() },
     }).catch(() => null);
     if (res?.status === 201) { borrador = await res.json(); ss.poner(S_TOKEN, borrador); }
   }
@@ -320,14 +371,14 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
 
   function recordar() {
     const v: Record<string, string | boolean> = {};
-    for (const n of ['nombre', 'email', 'telefono', 'piloto_nombre', 'piloto_telefono', 'categoria']) v[n] = campo(n).value;
+    for (const n of ['nombre', 'email', 'telefono', 'piloto_nombre', 'piloto_telefono', 'categoria', 'como_nos_conocio']) v[n] = campo(n).value;
     v.otra = otra.checked;
     if (v2) {
       for (const n of ['tutor_nombre', 'tutor_telefono', 'tutor_relacion']) v[n] = campo(n).value;
       v.menor = campo('menor').checked;
       v.tutor_yo = campo('tutor_yo').checked;
     }
-    v.ronda = selRonda.value;
+    v.ronda = numeroRonda();
     ss.poner(S_CAMPOS, v);
   }
 
@@ -335,7 +386,7 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
   // Si la base de datos no responde (el 29-11-2026 Neon agotó la cuota y la web dio 503 dos días), el formulario no
   // puede guardar ni abrir el pago: en vez de dejar al visitante en un callejón, se le ofrece reservar por WhatsApp.
   function ofrecerWhatsApp(texto: string) {
-    const numero = new URLSearchParams(location.search).get('ronda') ?? selRonda.selectedOptions[0]?.dataset.numero;
+    const numero = numeroRonda() || new URLSearchParams(location.search).get('ronda');
     const msg = `Hola, quiero reservar mi plaza en RUKC${numero ? ` para la R${numero}` : ''}. La web no me dejaba pagar.`;
     const a = el<HTMLAnchorElement>('por-wa');
     a.href = `https://wa.me/${form.dataset.wa}?text=${encodeURIComponent(msg)}`;
@@ -347,33 +398,43 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
 
   // ---------- catálogo: rondas, cupos, importes y aviso de borradores ----------
   const ronda = () => catalogo?.rondas.find((r) => r.id === selRonda.value) ?? null;
+  const NOMBRES: Record<string, string> = { LIG: 'Ligeros', PES: 'Pesados' };
   function pintarRonda() {
     const r = ronda();
-    el('sum-ronda').textContent = r ? ` · R${r.numero} ${r.circuito}` : '';
+    const n = numeroRonda();
+    el('sum-ronda').textContent = r ? ` · R${r.numero} ${r.circuito}` : n ? ` · R${n}` : '';
     const aviso = el('cupo');
     const cat = selCat.value;
     let texto = '';
     if (r && cat) {
+      // Plazas con la misma regla que la portada: como mucho el 18 % del total de la parrilla.
+      const visibles = plazasVisibles(r.categorias);
       const cats = cat === 'no_se' ? r.categorias : r.categorias.filter((c) => c.codigo === cat);
       if (cats.length && cats.every((c) => c.estado === 'cerrada')) texto = 'La inscripción de esta ronda está cerrada en tu categoría. Puedes apuntarte a la lista de espera.';
       else if (cats.some((c) => c.estado === 'lista_espera') && !cats.some((c) => c.estado === 'abierta')) texto = 'Categoría completa: puedes apuntarte a la lista de espera.';
-      else if (cat !== 'no_se' && cats[0]?.estado === 'abierta' && cats[0].libres > 0 && cats[0].libres <= 10) texto = `Quedan ${cats[0].libres} plazas en esta categoría.`;
+      else if (cat === 'no_se') texto = textoPlazas(visibles);
+      else if (cats[0]?.estado === 'abierta' && visibles.porCategoria[cat] > 0) texto = `Quedan ${visibles.porCategoria[cat]} plazas en ${NOMBRES[cat]}.`;
     }
     aviso.textContent = texto;
     aviso.hidden = !texto;
   }
 
-  async function cargarCatalogo() {
-    // Un segundo intento por si el primero coincide con la base de datos despertando.
+  /** Pide /api/catalogo con un tiempo máximo, y un segundo intento por si coincide con la base de datos despertando. */
+  async function pedirCatalogo() {
     for (let intento = 0; intento < 2 && !catalogo; intento++) {
       if (intento) await new Promise((r) => setTimeout(r, 1500));
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 8000);
       try {
-        const res = await fetch('/api/catalogo');
+        const res = await fetch('/api/catalogo', { signal: ctl.signal });
         if (res.ok) catalogo = await res.json();
-      } catch {}
+      } catch {} finally { clearTimeout(t); }
     }
+  }
+
+  async function cargarCatalogo() {
+    await pedirCatalogo();
     if (!catalogo) {
-      selRonda.innerHTML = '<option value="" disabled selected>No se ha podido cargar el calendario</option>';
       btn.disabled = true;
       btn.hidden = true;
       ofrecerWhatsApp('Ahora mismo no podemos abrir el pago online. Reserva tu plaza por WhatsApp y te la guardamos.');
@@ -381,30 +442,48 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
     }
     const c = catalogo!;
     el('aviso-texto').textContent = c.aviso_borradores.texto.replace(/[*_#>`]/g, '').trim();
-    el('aviso-tag').hidden = !c.aviso_borradores.provisional;
     reservaEur = c.reserva_cent / 100;
     document.querySelectorAll('[data-importe]').forEach((n) => { n.textContent = String(reservaEur); });
     el('importe').textContent = String(reservaEur);
     if (c.carrera_cent) {
       el('descuento').textContent = `Se descuentan del precio de la carrera (${c.carrera_cent / 100} €): después solo pagas ${(c.carrera_cent - c.reserva_cent) / 100} €.`;
     }
-    selRonda.innerHTML = '';
-    for (const r of c.rondas) {
-      const o = document.createElement('option');
+    // Cada opción del HTML recibe el id de su ronda. Las que el catálogo no tiene (pasadas o anuladas) se quitan; las
+    // completas o cerradas se quedan a la vista, pero no se pueden elegir.
+    const elegida = numeroRonda();
+    const pendientes = new Map(c.rondas.map((r) => [String(r.numero), r]));
+    const marcar = (o: HTMLOptionElement, r: Ronda) => {
       o.value = r.id;
       o.dataset.numero = String(r.numero);
-      o.textContent = `R${r.numero} · ${r.fecha_corta} · ${r.circuito}${r.aplazada ? ' (aplazada)' : ''}`;
-      selRonda.append(o);
+      if (r.aplazada) o.textContent = `R${r.numero} · ${r.fecha_corta} · ${r.circuito} (aplazada)`;
+      if (!r.categorias.some((x) => x.estado === 'abierta')) {
+        o.disabled = true;
+        o.textContent += r.categorias.some((x) => x.estado === 'lista_espera') ? ' (completa)' : ' (inscripción cerrada)';
+      }
+    };
+    for (const o of [...selRonda.options]) {
+      const r = pendientes.get(o.dataset.numero ?? '');
+      if (!r) { o.remove(); continue; }
+      pendientes.delete(String(r.numero));
+      marcar(o, r);
     }
-    el('sin-rondas').hidden = c.rondas.length > 0;
-    btn.disabled = c.rondas.length === 0;
-    // ?ronda=<número> (enlaces del bot) o ?r=<número o id> (botón de la plantilla rukc_seguimiento_reserva).
+    // Rondas que el catálogo tiene y el HTML no (por ejemplo, una ronda cambiada después de publicar la web).
+    for (const r of pendientes.values()) {
+      const o = document.createElement('option');
+      o.textContent = `R${r.numero} · ${r.fecha_corta} · ${r.circuito}`;
+      marcar(o, r);
+      const despues = [...selRonda.options].find((x) => Number(x.dataset.numero) > r.numero);
+      selRonda.insertBefore(o, despues ?? null);
+    }
+    const abiertas = [...selRonda.options].filter((o) => !o.disabled);
+    // ?ronda=<número> (anuncios y enlaces del bot) o ?r=<número o id> (botón de la plantilla rukc_seguimiento_reserva).
     const qs = new URLSearchParams(location.search);
     const pedida = qs.get('ronda') ?? qs.get('r');
-    const guardados = ss.leer(S_CAMPOS);
-    const porNumero = [...selRonda.options].find((o) => o.dataset.numero === pedida || (pedida && o.value === pedida));
-    if (porNumero) selRonda.value = porNumero.value;
-    else if (guardados?.ronda && [...selRonda.options].some((o) => o.value === guardados.ronda)) selRonda.value = guardados.ronda;
+    const porPedida = pedida ? abiertas.find((o) => o.dataset.numero === pedida || o.value === pedida) : undefined;
+    const sigue = abiertas.find((o) => o.dataset.numero === elegida);
+    selRonda.value = (porPedida ?? sigue ?? abiertas[0])?.value ?? '';
+    el('sin-rondas').hidden = abiertas.length > 0;
+    btn.disabled = abiertas.length === 0;
     pintarRonda();
     pintarMetodo();
   }
@@ -412,7 +491,11 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
   // ---------- inicio ----------
   const guardados = ss.leer(S_CAMPOS);
   if (guardados) {
-    for (const n of ['nombre', 'email', 'telefono', 'piloto_nombre', 'piloto_telefono', 'categoria']) if (guardados[n]) campo(n).value = guardados[n];
+    for (const n of ['nombre', 'email', 'telefono', 'piloto_nombre', 'piloto_telefono', 'categoria', 'como_nos_conocio']) if (guardados[n]) campo(n).value = guardados[n];
+    // La ronda guardada en esta pestaña, salvo que el enlace pida otra.
+    const q = new URLSearchParams(location.search);
+    const vuelta = [...selRonda.options].find((o) => o.dataset.numero === String(guardados.ronda));
+    if (!q.has('ronda') && !q.has('r') && vuelta) selRonda.value = vuelta.value;
     otra.checked = Boolean(guardados.otra);
     if (v2) {
       for (const n of ['tutor_nombre', 'tutor_telefono', 'tutor_relacion']) if (guardados[n]) campo(n).value = guardados[n];
@@ -426,7 +509,9 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
   montarCalculadora(form.querySelector<HTMLElement>('[data-calc]')!);
   if (new URLSearchParams(location.search).has('cancelado')) el('cancelado').hidden = false;
   pintarMetodo();
-  cargarCatalogo();
+  pintarRonda();
+  const catalogoListo = cargarCatalogo();
+  evento('ViewContent', { content_name: 'Reserva de plaza', content_category: `R${numeroRonda()}`, value: reservaEur, currency: 'EUR' });
 
   form.addEventListener('input', () => { if (catalogo) { err.textContent = ''; el('espera').hidden = true; } recordar(); programar(); });
   form.addEventListener('change', (e) => {
@@ -447,7 +532,7 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
 
   function validar() {
     const v = (n: string) => campo(n).value.trim();
-    if (!selRonda.value) return 'Elige la ronda que quieres reservar.';
+    if (!rondaId()) return 'Elige la ronda que quieres reservar.';
     if (!selCat.value) return 'Elige tu categoría.';
     if (v('nombre').length < 2) return 'Escribe tu nombre y apellidos.';
     if (!emailValido(v('email'))) return 'Revisa tu correo.';
@@ -477,14 +562,27 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
   document.getElementById('bizum-back')?.addEventListener('click', () => {
     bizum!.hidden = true;
     form.hidden = false;
+    // El botón se quedó desactivado al preparar el Bizum: sin esto no se podía cambiar a tarjeta.
+    btn.disabled = false;
+    pintarMetodo();
     form.scrollIntoView({ block: 'start' });
   });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    // Si el catálogo aún no ha llegado (red lenta), se espera a que llegue antes de validar.
+    if (!catalogo) {
+      btn.disabled = true;
+      btn.textContent = 'Un momento…';
+      await catalogoListo;
+      btn.disabled = false;
+      pintarMetodo();
+      if (!catalogo) return;
+    }
     const fallo = validar();
     err.textContent = fallo;
     if (fallo) return;
+    evento('InitiateCheckout', { content_name: `Reserva de plaza R${numeroRonda()}`, value: reservaEur, currency: 'EUR', num_items: 1 });
     btn.disabled = true;
     btn.textContent = metodo() === 'bizum' ? 'Preparando el Bizum…' : 'Abriendo el pago…';
     try {
@@ -526,8 +624,6 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
 
   .aviso { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
   .aviso a { color: var(--gold-hi); }
-  .aviso__tag { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 999px; border: 1px solid rgba(212, 166, 42, 0.45); color: var(--gold-hi); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
-  .aviso__tag[hidden] { display: none; }
 
   .card { display: grid; gap: 18px; padding: clamp(22px, 3vw, 32px); border-radius: 20px; border: 1px solid var(--line); background: var(--ink-2); scroll-margin-top: 90px; }
   .card[hidden] { display: none; }
@@ -560,6 +656,9 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
   .pay__opt span { display: grid; gap: 2px; font-size: 15px; }
   .pay__opt small { font-size: 13px; color: var(--muted); }
   .pay__opt small span { white-space: nowrap; }
+  .pay__info { grid-column: 1 / -1; margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: #dcd8cf; }
+  .pay__info[hidden] { display: none; }
+  .field .opcional { font-weight: 400; }
 
   .check { display: flex; gap: 11px; align-items: flex-start; font-size: 14px; color: var(--muted); line-height: 1.5; }
   .check input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: var(--gold); }
