@@ -43,6 +43,7 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
         </p>
 
         <form class="card" id="reserva" novalidate data-wa={SITE.whatsapp.number} data-v2={formV2 ? TEXTOS_FORMULARIO_V2 : undefined}>
+          <p class="card__notice" id="caido" hidden>Ahora mismo no podemos abrir el pago online. <a id="caido-wa" href={whatsappUrl()} target="_blank" rel="noopener">Reserva tu plaza por WhatsApp</a> y te la guardamos.</p>
           <p class="card__notice" id="cancelado" hidden>Has vuelto sin pagar. No se ha hecho ningún cobro: puedes intentarlo de nuevo.</p>
           <div class="card__sum">
             <span>Reserva de plaza<span id="sum-ronda"></span></span>
@@ -165,6 +166,7 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
           <button class="btn btn--gold card__btn" type="submit">Pagar <span data-importe>{RESERVA.importe}</span> € y reservar</button>
           <p class="card__err" id="error" role="alert"></p>
           <a class="btn btn--ghost card__btn" id="espera" href={whatsappUrl()} target="_blank" rel="noopener" hidden>Apuntarme a la lista de espera</a>
+          <a class="btn btn--gold card__btn" id="por-wa" href={whatsappUrl()} target="_blank" rel="noopener" hidden>Reservar mi plaza por WhatsApp</a>
           <p class="card__foot" id="foot">Pago seguro con Stripe. RUKC no ve ni guarda los datos de tu tarjeta.</p>
         </form>
 
@@ -329,6 +331,20 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
     ss.poner(S_CAMPOS, v);
   }
 
+  // ---------- salida por WhatsApp si el servidor falla ----------
+  // Si la base de datos no responde (el 29-11-2026 Neon agotó la cuota y la web dio 503 dos días), el formulario no
+  // puede guardar ni abrir el pago: en vez de dejar al visitante en un callejón, se le ofrece reservar por WhatsApp.
+  function ofrecerWhatsApp(texto: string) {
+    const numero = new URLSearchParams(location.search).get('ronda') ?? selRonda.selectedOptions[0]?.dataset.numero;
+    const msg = `Hola, quiero reservar mi plaza en RUKC${numero ? ` para la R${numero}` : ''}. La web no me dejaba pagar.`;
+    const a = el<HTMLAnchorElement>('por-wa');
+    a.href = `https://wa.me/${form.dataset.wa}?text=${encodeURIComponent(msg)}`;
+    a.hidden = false;
+    el<HTMLAnchorElement>('caido-wa').href = a.href;
+    el('caido').hidden = false;
+    err.textContent = texto;
+  }
+
   // ---------- catálogo: rondas, cupos, importes y aviso de borradores ----------
   const ronda = () => catalogo?.rondas.find((r) => r.id === selRonda.value) ?? null;
   function pintarRonda() {
@@ -348,14 +364,19 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
   }
 
   async function cargarCatalogo() {
-    try {
-      const res = await fetch('/api/catalogo');
-      if (!res.ok) throw new Error();
-      catalogo = await res.json();
-    } catch {
+    // Un segundo intento por si el primero coincide con la base de datos despertando.
+    for (let intento = 0; intento < 2 && !catalogo; intento++) {
+      if (intento) await new Promise((r) => setTimeout(r, 1500));
+      try {
+        const res = await fetch('/api/catalogo');
+        if (res.ok) catalogo = await res.json();
+      } catch {}
+    }
+    if (!catalogo) {
       selRonda.innerHTML = '<option value="" disabled selected>No se ha podido cargar el calendario</option>';
-      err.textContent = 'No se ha podido cargar el calendario. Recarga la página o escríbenos por WhatsApp.';
       btn.disabled = true;
+      btn.hidden = true;
+      ofrecerWhatsApp('Ahora mismo no podemos abrir el pago online. Reserva tu plaza por WhatsApp y te la guardamos.');
       return;
     }
     const c = catalogo!;
@@ -407,7 +428,7 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
   pintarMetodo();
   cargarCatalogo();
 
-  form.addEventListener('input', () => { err.textContent = ''; el('espera').hidden = true; recordar(); programar(); });
+  form.addEventListener('input', () => { if (catalogo) { err.textContent = ''; el('espera').hidden = true; } recordar(); programar(); });
   form.addEventListener('change', (e) => {
     const n = (e.target as HTMLInputElement).name;
     if (n === 'metodo') pintarMetodo();
@@ -469,13 +490,19 @@ const formV2 = (import.meta.env.FORM_V2 ?? process.env.FORM_V2) === 'true';
     try {
       window.clearTimeout(temporizador);
       await encolar();
-      if (!borrador) throw new Error('No se ha podido guardar tu solicitud. Revisa tu conexión e inténtalo de nuevo.');
+      if (!borrador) {
+        ofrecerWhatsApp('No hemos podido guardar tu reserva. Inténtalo de nuevo en un momento o resérvala por WhatsApp.');
+        btn.disabled = false;
+        pintarMetodo();
+        return;
+      }
       const res = await pedir('POST', '/api/checkout', { metodo: metodo(), acepta: true, sitio_web: campo('sitio_web').value, ...(v2 ? { textos: textosV2 } : {}) }, borrador.token);
       const r = await res.json().catch(() => ({}));
       if (res.ok && r.url) { location.href = r.url; return; }
       if (res.ok && r.bizum) { mostrarBizum(r.bizum); return; }
       if (r.estado === 'pagada') { location.href = '/inscripcion/confirmada'; return; }
-      err.textContent = r.error || 'No se ha podido abrir el pago. Inténtalo de nuevo en un momento.';
+      if (res.status >= 500) ofrecerWhatsApp(r.error || 'No se ha podido abrir el pago. Inténtalo de nuevo en un momento o reserva por WhatsApp.');
+      else err.textContent = r.error || 'No se ha podido abrir el pago. Inténtalo de nuevo en un momento.';
       if (r.lista_espera) { (el('espera') as HTMLAnchorElement).href = r.lista_espera; el('espera').hidden = false; }
     } catch (x) {
       err.textContent = (x as Error).message || 'Sin conexión. Revisa tu internet e inténtalo de nuevo.';

@@ -200,11 +200,11 @@
     },
     {
       "path": "/api/wa/pendientes",
-      "schedule": "*/10 * * * *"
+      "schedule": "*/15 6-21 * * *"
     },
     {
       "path": "/api/wa/programador",
-      "schedule": "*/5 * * * *"
+      "schedule": "*/15 6-21 * * *"
     },
     {
       "path": "/api/inscritos/semanal",
