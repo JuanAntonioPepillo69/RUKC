@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex, nofollow" />
 <title>RaceUp Karting Championship — Temporada 2 · Costa del Sol</title>
-<meta name="description" content="La única liga mensual de karting de alquiler de la Costa del Sol. Mismos karts, parrillas igualadas y formato Fórmula 1 en un día. Reserva tu plaza en la R3, el 12 de diciembre en Kart&amp;Fun Málaga." />
+<meta name="description" content="La única liga mensual de karting de alquiler de la Costa del Sol. Mismos karts, parrillas igualadas y formato Fórmula 1 en un día. Reserva tu plaza en la %%R:codigo%%, el %%R:fecha_larga%% en %%R:circuito%%." />
 <meta name="facebook-domain-verification" content="6thmzwmzppqn4j2ny5voyeeletsd5w" />
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
@@ -18,9 +18,9 @@
 <script>
 window.RUKC = {
   WHATSAPP_NUMERO: "%%WHATSAPP%%",
-  WHATSAPP_MENSAJE: "Hola, tengo una duda sobre la R3 de RaceUp en Kart&Fun Málaga.",
-  PLAZAS_TOTAL: 100,
-  PLAZAS_OCUPADAS: 82,
+  // Próxima ronda y plazas: valores de partida al generar la página; al cargar se piden a /api/landing, que manda
+  // el panel (Rondas → Landing de anuncios). El mensaje de WhatsApp y los enlaces de reserva salen de aquí.
+  RONDA: %%RONDA_JSON%%,
   PRECIO_DESDE: 99,
   PIXEL_ID: "%%PIXEL_ID%%",
   VIDEO: "/lp/video/r1-mijas.mp4", // vídeo alojado en la propia web (public/lp/video). Vacío = solo póster.
@@ -262,7 +262,8 @@ section{position:relative;z-index:1;padding:84px 0}
 .r2-bar__go{flex:none;font-family:"Archivo";font-weight:800;color:var(--gold);white-space:nowrap}
 .r2-bar:hover .r2-bar__go{text-decoration:underline}
 @media(max-width:640px){.r2-bar{font-size:12.5px;gap:8px;padding:9px 12px}.r2-bar__open{display:none}}
-@media(max-width:370px){.r2-bar__k{display:none}}
+.r2-bar__c{display:none}
+@media(max-width:370px){.r2-bar__k{display:none}.r2-bar__c{display:inline}}
 .r2-card{max-width:940px;margin:0 auto;display:grid;grid-template-columns:1fr auto;gap:18px 28px;align-items:center;
   border:1px solid var(--gold);border-radius:var(--r);padding:20px 24px;
   background:radial-gradient(120% 140% at 0% 0%,rgba(212,166,42,.16),transparent 60%),var(--ink-2);box-shadow:var(--shadow)}
@@ -371,14 +372,14 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
 <header class="hdr">
   <div class="wrap">
     <img src="/lp/escudo.webp" alt="RaceUp Karting Championship" width="92" height="38" />
-    <a class="cta" href="/inscripcion?ronda=3" data-reserva>Reservar mi plaza · %%RESERVA%% €</a>
+    <a class="cta" href="/inscripcion?ronda=%%R:numero%%" data-reserva>Reservar mi plaza · %%RESERVA%% €</a>
   </div>
 </header>
 
 <!-- PRÓXIMA RONDA: aviso fino arriba (la ficha completa va después del vídeo) -->
-<a class="r2-bar" href="/inscripcion?ronda=3" data-reserva>
+<a class="r2-bar" href="/inscripcion?ronda=%%R:numero%%" data-reserva>
   <span class="pulse" aria-hidden="true"></span>
-  <span class="r2-bar__txt"><span class="r2-bar__open">Inscripción abierta · </span><b>R3</b> · Sáb 12 dic · <span class="r2-bar__k">Kart&amp;Fun </span>Málaga</span>
+  <span class="r2-bar__txt"><span class="r2-bar__open">Inscripción abierta · </span><b data-r="codigo">%%R:codigo%%</b> · <span data-r="Fecha_corta">%%R:Fecha_corta%%</span> · <span class="r2-bar__k" data-r="circuito">%%R:circuito%%</span><span class="r2-bar__c" data-r="circuito_corto">%%R:circuito_corto%%</span></span>
   <span class="r2-bar__go">Reservar →</span>
 </a>
 
@@ -405,8 +406,8 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
     </div>
 
     <div class="hero-under">
-      <a class="cta" href="/inscripcion?ronda=3" data-reserva>Reservar mi plaza · %%RESERVA%% €</a>
-      <span class="scarce-chip"><span class="pulse"></span>Solo <b class="tnum">&nbsp;100&nbsp;</b> plazas · quedan <b class="tnum" data-quedan>&nbsp;18&nbsp;</b></span>
+      <a class="cta" href="/inscripcion?ronda=%%R:numero%%" data-reserva>Reservar mi plaza · %%RESERVA%% €</a>
+      <span class="scarce-chip"><span class="pulse"></span>Solo <b class="tnum" data-total>&nbsp;%%P:total%%&nbsp;</b> plazas · quedan <b class="tnum" data-quedan>&nbsp;%%P:quedan%%&nbsp;</b></span>
       <span class="miniproof"><b>6</b> carreras · <b>6</b> circuitos · <b>+100</b> pilotos en la Temporada 1</span>
     </div>
   </div>
@@ -418,14 +419,14 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
     <div class="r2-card reveal">
       <div>
         <span class="r2-tag"><span class="pulse"></span>Inscripción abierta · Próxima ronda</span>
-        <p class="r2-title" id="r2-title"><b>R3</b> · Sábado 12 de diciembre · Kart&amp;Fun Málaga</p>
+        <p class="r2-title" id="r2-title"><b data-r="codigo">%%R:codigo%%</b> · <span data-r="Fecha_larga">%%R:Fecha_larga%%</span> · <span data-r="circuito">%%R:circuito%%</span></p>
         <ul class="r2-facts">
           <li><b>99 €</b> la carrera</li>
           <li>Reserva con <b>%%RESERVA%% €</b> (se descuentan)</li>
-          <li>Cierre: <b>martes 8 dic</b></li>
+          <li>Cierre: <b data-r="cierre_corto">%%R:cierre_corto%%</b></li>
         </ul>
       </div>
-      <a class="cta" href="/inscripcion?ronda=3" data-reserva>Reservar mi plaza · %%RESERVA%% €</a>
+      <a class="cta" href="/inscripcion?ronda=%%R:numero%%" data-reserva>Reservar mi plaza · %%RESERVA%% €</a>
     </div>
   </div>
 </section>
@@ -528,14 +529,14 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
   <div class="wrap">
     <div class="shead reveal">
       <span class="eyebrow solo">Temporada 2 · Acceso anticipado</span>
-      <h2 style="font-weight:900;font-size:clamp(30px,5vw,50px)">La parrilla es de 100. Nada más.</h2>
+      <h2 style="font-weight:900;font-size:clamp(30px,5vw,50px)">La parrilla es de <span data-total>%%P:total%%</span>. Nada más.</h2>
       <p class="body" style="margin-top:16px;color:var(--muted)">Cada plaza es un piloto fijo de la Temporada 2. Cuando se llena, se cierra: no metemos más karts para que la igualdad y el nivel se mantengan carrera tras carrera.</p>
     </div>
 
     <div class="parrilla-wrap reveal" data-trig="grid">
       <div class="parrilla-top">
-        <div class="big tnum"><span class="countup" data-to="82" data-ocupadas>0</span><span>/100 ocupadas</span></div>
-        <div class="left"><span class="pulse"></span>Quedan <span class="tnum" data-quedan>18</span> plazas</div>
+        <div class="big tnum"><span class="countup" data-to="%%P:ocupadas%%" data-ocupadas>0</span><span>/<span data-total>%%P:total%%</span> ocupadas</span></div>
+        <div class="left"><span class="pulse"></span>Quedan <span class="tnum" data-quedan>%%P:quedan%%</span> plazas</div>
       </div>
       <div class="parrilla" id="parrilla" aria-hidden="true"></div>
       <div class="parrilla-legend">
@@ -543,8 +544,8 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
         <span><i style="border:1px solid var(--gold)"></i><b>Libre</b> · disponible ahora</span>
       </div>
       <div class="offer-row">
-        <div class="price"><b class="tnum">99€</b> por carrera<small>Reserva tu plaza con %%RESERVA%% €, que se descuentan del precio: después solo pagas %%RESTO%% €. Próxima: R3, sábado 12 de diciembre en Kart&amp;Fun Málaga. Cierre de inscripción: martes 8 de diciembre.</small></div>
-        <a class="cta" href="/inscripcion?ronda=3" data-reserva><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.8 5.9 21.4l1.5-6.8L2.2 9l6.9-.7z"/></svg>Reservar mi plaza · %%RESERVA%% €</a>
+        <div class="price"><b class="tnum">99€</b> por carrera<small>Reserva tu plaza con %%RESERVA%% €, que se descuentan del precio: después solo pagas %%RESTO%% €. Próxima: <span data-r="codigo">%%R:codigo%%</span>, <span data-r="fecha_larga">%%R:fecha_larga%%</span> en <span data-r="circuito">%%R:circuito%%</span>. Cierre de inscripción: <span data-r="cierre_largo">%%R:cierre_largo%%</span>.</small></div>
+        <a class="cta" href="/inscripcion?ronda=%%R:numero%%" data-reserva><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.8 5.9 21.4l1.5-6.8L2.2 9l6.9-.7z"/></svg>Reservar mi plaza · %%RESERVA%% €</a>
       </div>
     </div>
   </div>
@@ -582,7 +583,7 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
     </div>
     <div class="list reveal">
       <details><summary>No he competido nunca, ¿es para mí?<span class="plus"></span></summary><div class="a">Sí. Las parrillas se organizan por nivel, así que corres con gente de tu misma experiencia, y te formamos para que mejores en cada carrera.</div></details>
-      <details><summary>¿Cuándo y cada cuánto son las carreras?<span class="plus"></span></summary><div class="a">De octubre a julio, con parada en enero. Ocho carreras a lo largo de la temporada. La próxima es la R3: sábado 12 de diciembre en Kart&amp;Fun Málaga.</div></details>
+      <details><summary>¿Cuándo y cada cuánto son las carreras?<span class="plus"></span></summary><div class="a">De octubre a julio, con parada en enero. Ocho carreras a lo largo de la temporada. La próxima es la <span data-r="codigo">%%R:codigo%%</span>: <span data-r="fecha_larga">%%R:fecha_larga%%</span> en <span data-r="circuito">%%R:circuito%%</span>.</div></details>
       <details><summary>¿Cuánto dura?<span class="plus"></span></summary><div class="a">Media jornada. El horario exacto depende del circuito, y te lo confirmamos antes de cada carrera.</div></details>
       <details><summary>¿Cómo es un día de carrera?<span class="plus"></span></summary><div class="a">Entrenamientos libres, clasificación y dos carreras por jornada, con la final decidiéndolo todo. Formato Fórmula 1, en un solo día.</div></details>
       <details><summary>¿Dónde se corre?<span class="plus"></span></summary><div class="a">Rotamos entre los mejores circuitos de la zona: Campillos, Mijas, KartFun Málaga, KartFun Estepona, Karting del Sol y Karting Granada. Todos a menos de 90 km de Málaga, de Granada a Estepona.</div></details>
@@ -606,7 +607,7 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
     <div class="steps">
       <div class="step reveal d1"><div class="n">1</div><p>Pulsa <b>Reservar mi plaza</b> y paga la reserva de %%RESERVA%% € con tarjeta o Bizum. Se descuenta del precio de la carrera.</p></div>
       <div class="step reveal d2"><div class="n">2</div><p>Te escribimos por <b>WhatsApp</b> para confirmar tu plaza y cerrar los detalles.</p></div>
-      <div class="step reveal d3"><div class="n">3</div><p>El <b>sábado 12 de diciembre</b> corres la R3 en Kart&amp;Fun Málaga.</p></div>
+      <div class="step reveal d3"><div class="n">3</div><p>El <b data-r="fecha_larga">%%R:fecha_larga%%</b> corres la <span data-r="codigo">%%R:codigo%%</span> en <span data-r="circuito">%%R:circuito%%</span>.</p></div>
     </div>
   </div>
 </section>
@@ -620,22 +621,22 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
     <div class="shead reveal">
       <span class="eyebrow solo">Empieza aquí</span>
       <h2 style="font-weight:900;font-size:clamp(30px,5.2vw,50px)">Reserva tu plaza en la parrilla</h2>
-      <p class="body" style="margin-top:14px;color:var(--muted)">Asegura tu sitio en la R3 con %%RESERVA%% €. Quedan <b class="tnum" data-quedan style="color:var(--paper)">18</b> de 100.</p>
+      <p class="body" style="margin-top:14px;color:var(--muted)">Asegura tu sitio en la <span data-r="codigo">%%R:codigo%%</span> con %%RESERVA%% €. Quedan <b class="tnum" data-quedan style="color:var(--paper)">%%P:quedan%%</b> de <span data-total>%%P:total%%</span>.</p>
     </div>
 
     <div class="form-card reveal">
       <ul class="rfacts">
-        <li>Ronda <b>R3 · Kart&amp;Fun Málaga</b></li>
-        <li>Fecha <b>Sábado 12 de diciembre</b></li>
+        <li>Ronda <b><span data-r="codigo">%%R:codigo%%</span> · <span data-r="circuito">%%R:circuito%%</span></b></li>
+        <li>Fecha <b data-r="Fecha_larga">%%R:Fecha_larga%%</b></li>
         <li>Precio de la carrera <b class="tnum">99 €</b></li>
         <li>Reserva ahora <b class="tnum">%%RESERVA%% €</b></li>
         <li>Resto, después <b class="tnum">%%RESTO%% €</b></li>
-        <li>Cierre de inscripción <b>Martes 8 de diciembre</b></li>
+        <li>Cierre de inscripción <b data-r="Cierre_largo">%%R:Cierre_largo%%</b></li>
       </ul>
-      <a class="cta" href="/inscripcion?ronda=3" data-reserva>Reservar mi plaza · %%RESERVA%% €</a>
+      <a class="cta" href="/inscripcion?ronda=%%R:numero%%" data-reserva>Reservar mi plaza · %%RESERVA%% €</a>
       <p class="pay-note">Los %%RESERVA%% € se descuentan del precio de la carrera. Pago seguro con tarjeta o Bizum.</p>
       <p class="doubts">¿Dudas? <a href="#" data-wa target="_blank" rel="noopener">Escríbenos por WhatsApp</a></p>
-      <p class="form-foot">Quedan <b class="tnum" data-quedan>18</b> plazas de 100 · Nos vemos en pista.</p>
+      <p class="form-foot">Quedan <b class="tnum" data-quedan>%%P:quedan%%</b> plazas de <span data-total>%%P:total%%</span> · Nos vemos en pista.</p>
     </div>
   </div>
 </section>
@@ -649,8 +650,8 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
 </footer>
 
 <div class="sticky">
-  <div class="mini">R3 · sáb 12 dic · K&amp;F Málaga · Quedan <b class="tnum" data-quedan>18</b> plazas</div>
-  <a class="cta" href="/inscripcion?ronda=3" data-reserva>Reservar mi plaza · %%RESERVA%% €</a>
+  <div class="mini"><span data-r="codigo">%%R:codigo%%</span> · <span data-r="fecha_corta">%%R:fecha_corta%%</span> · <span data-r="circuito_corto">%%R:circuito_corto%%</span> · Quedan <b class="tnum" data-quedan>%%P:quedan%%</b> plazas</div>
+  <a class="cta" href="/inscripcion?ronda=%%R:numero%%" data-reserva>Reservar mi plaza · %%RESERVA%% €</a>
 </div>
 
 <div class="cookie" id="cookie" hidden>
@@ -661,26 +662,36 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
 <script>
 (function(){
   var C=window.RUKC, RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var quedan=C.PLAZAS_TOTAL-C.PLAZAS_OCUPADAS;
-
-  // Todos los botones de reserva llevan a /inscripcion (pago). WhatsApp queda solo para dudas.
-  document.querySelectorAll('[data-quedan]').forEach(function(el){el.textContent=quedan;});
-  document.querySelectorAll('[data-ocupadas]').forEach(function(el){el.dataset.to=C.PLAZAS_OCUPADAS;});
   var y=document.getElementById('year'); if(y)y.textContent=new Date().getFullYear();
-  var waUrl="https://wa.me/"+C.WHATSAPP_NUMERO+"?text="+encodeURIComponent(C.WHATSAPP_MENSAJE);
-  document.querySelectorAll('[data-wa]').forEach(function(a){a.href=waUrl;});
+
+  // Próxima ronda y plazas. Todos los botones de reserva llevan a /inscripcion (pago) de esa ronda; WhatsApp, solo dudas.
+  // data-r="clave" pone el texto de la ronda (clave en mayúscula = con la primera letra en mayúscula).
+  var grid=document.getElementById('parrilla');
+  function pintarRonda(R){
+    C.RONDA=R;
+    document.querySelectorAll('[data-r]').forEach(function(el){
+      var k=el.getAttribute('data-r'), v=String(R[k.toLowerCase()]==null?'':R[k.toLowerCase()]);
+      el.textContent=k.charAt(0)!==k.charAt(0).toLowerCase()?v.charAt(0).toUpperCase()+v.slice(1):v;});
+    document.querySelectorAll('[data-reserva]').forEach(function(a){a.href='/inscripcion?ronda='+R.numero;});
+    var waUrl="https://wa.me/"+C.WHATSAPP_NUMERO+"?text="+encodeURIComponent("Hola, tengo una duda sobre la "+R.codigo+" de RaceUp en "+R.circuito+".");
+    document.querySelectorAll('[data-wa]').forEach(function(a){a.href=waUrl;});
+    var P=R.plazas;
+    document.querySelectorAll('[data-total]').forEach(function(el){el.textContent=P.total;});
+    document.querySelectorAll('[data-quedan]').forEach(function(el){el.textContent=P.quedan;});
+    document.querySelectorAll('[data-ocupadas]').forEach(function(el){el.dataset.to=P.ocupadas;if(once&&once.grid)el.textContent=P.ocupadas;});
+    // parrilla: una casilla por plaza publicada; las últimas libres parpadean
+    if(grid){var fr=document.createDocumentFragment();
+      for(var i=0;i<P.total;i++){var c=document.createElement('span');
+        if(i<P.ocupadas){c.className='cell filled';c.style.transitionDelay=(RM?0:(i*7))+'ms';}
+        else{c.className='cell open';if(i>=P.total-3)c.className+=' hot';}
+        fr.appendChild(c);}
+      grid.replaceChildren(fr);}
+  }
+  pintarRonda(C.RONDA);
+  try{fetch('/api/landing').then(function(r){return r.ok?r.json():null;}).then(function(d){if(d&&d.ronda)pintarRonda(d.ronda);}).catch(function(){});}catch(e){}
 
   // hero entrance
   requestAnimationFrame(function(){ setTimeout(function(){document.body.classList.add('loaded');},60); });
-
-  // build grid
-  var grid=document.getElementById('parrilla');
-  if(grid){var fr=document.createDocumentFragment();
-    for(var i=0;i<C.PLAZAS_TOTAL;i++){var c=document.createElement('span');
-      if(i<C.PLAZAS_OCUPADAS){c.className='cell filled';c.style.transitionDelay=(RM?0:(i*7))+'ms';}
-      else{c.className='cell open';if(i>=C.PLAZAS_TOTAL-3)c.className+=' hot';}
-      fr.appendChild(c);}
-    grid.appendChild(fr);}
 
   // count-up
   function countUp(el){
@@ -742,7 +753,7 @@ body.loaded .hero .hero-under{opacity:1;transform:none;transition-delay:.72s}
     var o=JSON.stringify(d);localStorage.setItem('rukc_origen',o);if(!localStorage.getItem('rukc_origen_primero'))localStorage.setItem('rukc_origen_primero',o);
   })();}catch(e){}
   document.querySelectorAll('[data-reserva]').forEach(function(a){a.addEventListener('click',function(){
-    try{if(window.fbq)fbq('track','InitiateCheckout',{value:%%RESERVA%%,currency:'EUR',content_name:'Reserva T2 R3'});}catch(e){}
+    try{if(window.fbq)fbq('track','InitiateCheckout',{value:%%RESERVA%%,currency:'EUR',content_name:'Reserva T2 '+C.RONDA.codigo});}catch(e){}
   });});
 
   // pixel + consent

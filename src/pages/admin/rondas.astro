@@ -1,10 +1,15 @@
 ---
 // Rondas: calendario con la parrilla por categoría, interruptores de inscripción, aplazar o volver a programar,
 // lista para el circuito, cobro en el circuito en un toque y acreditación (asistió o no presentado; asistió exige
-// onboarding completado o un motivo de excepción).
+// onboarding completado o un motivo de excepción). Arriba, la landing de anuncios: qué ronda anuncia, con qué plazas, y
+// adelantar el cambio a la siguiente (al momento o en una fecha concreta).
 import Admin from '../../layouts/Admin.astro';
 ---
 <Admin titulo="Rondas" seccion="rondas">
+  <section class="caja" id="landing" style="margin-bottom:14px">
+    <h2>Landing de anuncios</h2>
+    <div id="landing-cuerpo"><p class="vacio">Cargando…</p></div>
+  </section>
   <div id="rondas" class="rejilla"><p class="vacio">Cargando…</p></div>
   <dialog class="dlg" id="cobros">
     <h2 style="margin-top:0">Cobro en circuito</h2>
@@ -100,7 +105,48 @@ import Admin from '../../layouts/Admin.astro';
     dlgAcr.showModal();
   }
 
+  // Landing de anuncios: la ronda que anuncia pasa sola a la siguiente el día después de la carrera; aquí se adelanta.
+  const cajaLanding = document.getElementById('landing-cuerpo')!;
+  const horaMadrid = (v: string) => new Date(v).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const cambiarLanding = async (r: any, cuerpo: Record<string, string>, ok: string) => {
+    if (await accion(() => api(`rondas/${r.id}/landing`, cuerpo), ok)) cargarLanding();
+  };
+  async function programarLanding(r: any) {
+    const v = await formulario(`Cambio de la landing · R${r.numero}`, [{
+      nombre: 'fecha_hora', etiqueta: 'La landing deja de anunciar esta ronda el', tipo: 'datetime-local', requerido: true,
+      valor: r.landing_hasta && !r.quitada ? new Date(r.landing_hasta).toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' }).slice(0, 16).replace(' ', 'T') : `${r.cierre}T23:59`,
+      ayuda: `Hora de Madrid. Por defecto, el cierre de inscripción (${fecha(r.cierre)} a las 23:59). Desde ese momento anuncia la ronda siguiente.`,
+    }], 'Programar');
+    if (v) cambiarLanding(r, { cuando: 'fecha', fecha_hora: v.fecha_hora }, 'Cambio de la landing programado.');
+  }
+  async function cargarLanding() {
+    const d = await api<any>('landing');
+    const a = d.actual;
+    cajaLanding.replaceChildren(
+      d.migracion ? null : h('p', { class: 'err' }, 'Falta aplicar la migración 0019 en la base de datos: hasta entonces la landing cambia sola por fecha y no se puede adelantar el cambio.'),
+      a ? h('p', {}, `Ahora anuncia la R${a.numero} · ${a.fecha_corta} · ${a.circuito}. Enseña «quedan ${a.plazas.quedan} de ${a.plazas.total}» (libres de verdad: ${a.plazas.libres}).`)
+        : h('p', {}, 'No queda ninguna ronda por anunciar: la landing enseña la que tenía al publicarse.'),
+      h('p', { class: 'sub' }, '«Quedan» son las plazas libres de verdad en las categorías abiertas, con un tope del 18 % del total publicado (100 → 18; 50 → 9). Cada ronda sale de la landing sola el día después de la carrera; si se acaban las plazas, adelanta el cambio. La landing tarda hasta un minuto en enterarse.'),
+      ...d.rondas.map((r: any) => {
+        const programado = r.landing_hasta && !r.quitada;
+        const estado = r.en_landing
+          ? h('span', { class: 'estado ok' }, programado ? `En la landing hasta el ${horaMadrid(r.landing_hasta)}` : 'En la landing')
+          : r.quitada ? h('span', { class: 'estado mal' }, 'Quitada de la landing')
+            : h('span', { class: 'estado' }, programado ? `Sale de la landing el ${horaMadrid(r.landing_hasta)}` : 'Esperando su turno');
+        return h('div', { class: 'fila' },
+          h('div', { class: 'txt' }, h('span', {}, `R${r.numero} · ${fecha(r.fecha)} · ${r.circuito}`), estado),
+          h('div', { class: 'acciones' },
+            r.en_landing ? h('button', { class: 'b b--peq b--oro', type: 'button', disabled: !d.migracion, onclick: () => {
+              if (confirm(`La landing dejará de anunciar la R${r.numero} ahora mismo y pasará a la siguiente ronda. ¿Seguir?`)) cambiarLanding(r, { cuando: 'ahora' }, 'Hecho: la landing pasa a la siguiente ronda (tarda hasta un minuto).');
+            } }, 'Pasar a la siguiente ahora') : null,
+            r.quitada ? h('button', { class: 'b b--peq', type: 'button', onclick: () => cambiarLanding(r, { cuando: 'quitar' }, 'La ronda vuelve a la landing.') }, 'Volver a ponerla')
+              : h('button', { class: 'b b--peq', type: 'button', disabled: !d.migracion, onclick: () => programarLanding(r) }, programado ? 'Cambiar la fecha' : 'Programar el cambio'),
+            programado ? h('button', { class: 'b b--peq', type: 'button', onclick: () => cambiarLanding(r, { cuando: 'quitar' }, 'Cambio programado quitado.') }, 'Quitar el cambio') : null));
+      }));
+  }
+
   async function cargar() {
+    cargarLanding().catch(() => { cajaLanding.replaceChildren(h('p', { class: 'err' }, 'No se ha podido cargar la landing.')); });
     const d = await api('rondas');
     raiz.replaceChildren(...d.rondas.map((r: any) => h('section', { class: 'caja' },
       h('h2', {}, `R${r.numero} · ${r.circuito}`, etiquetaEstado(r.estado)),
