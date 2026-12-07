@@ -1,0 +1,70 @@
+---
+// TEMPORAL (diciembre 2026): Mensajes post-R2. Una tarjeta por piloto que corrió la R2 con el mensaje de John ya
+// generado, la línea personal, el botón de WhatsApp y la casilla Enviado. Nada se envía desde aquí.
+// Se quita con la sección: docs/post-r2.md.
+import Admin from '../../layouts/Admin.astro';
+---
+<Admin titulo="Mensajes post-R2" seccion="post-r2">
+  <section class="caja pr2-ajustes">
+    <p class="sub">Datos para todos los mensajes de quien no ha pagado la R3.</p>
+    <form id="pr2-ajustes" class="pr2-fila">
+      <label class="campo">Cierre de inscripciones <input class="ctrl" name="fecha_cierre" required maxlength="40" /></label>
+      <label class="campo">Plazas que quedan <input class="ctrl" name="plazas" inputmode="numeric" /></label>
+      <button class="b b--oro" type="submit">Guardar</button>
+    </form>
+    <p class="sub" id="pr2-plazas-nota"></p>
+  </section>
+
+  <p class="pr2-resumen" id="pr2-resumen" aria-live="polite"></p>
+
+  <div class="pr2-filtros">
+    <div class="pestanas" role="group" aria-label="Estado de envío" id="pr2-estado">
+      <button class="b b--peq" type="button" data-estado="pendientes" aria-pressed="true">Pendientes</button>
+      <button class="b b--peq" type="button" data-estado="enviados" aria-pressed="false">Enviados</button>
+      <button class="b b--peq" type="button" data-estado="todos" aria-pressed="false">Todos</button>
+    </div>
+    <label class="campo">Segmento
+      <select class="ctrl" id="pr2-segmento">
+        <option value="">Todos</option>
+        <option value="no_pagado">No pagado R3</option>
+        <option value="pagado">Pagado R3</option>
+        <option value="limpio">Limpio en R2</option>
+        <option value="sancionado">Sancionado en R2</option>
+        <option value="por_revisar">Sanción por revisar</option>
+        <option value="menor">Menor (va al tutor)</option>
+        <option value="faltan">Faltan datos</option>
+      </select>
+    </label>
+  </div>
+
+  <ul class="pr2-lista" id="pr2-lista"><li class="vacio">Cargando…</li></ul>
+</Admin>
+
+<script>
+  import '../../scripts/admin/post-r2';
+</script>
+
+<style is:global>
+  .pr2-fila { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+  .pr2-resumen { margin: 12px 0; color: #dcd8cf; }
+  .pr2-filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 12px; }
+  .pr2-filtros [aria-pressed='true'] { outline: 2px solid #c9a227; }
+  .pr2-lista { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+  .pr2-tarjeta { border: 1px solid #3a3a3a; border-radius: 10px; padding: 14px; background: #141414; }
+  .pr2-tarjeta--falta { border-color: #c0392b; background: #2a1010; }
+  .pr2-tarjeta--enviado { opacity: .75; }
+  .pr2-cab { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; }
+  .pr2-nombre { font-weight: 700; font-size: 17px; }
+  .pr2-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .pr2-chip { font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid #555; }
+  .pr2-chip--rojo { border-color: #c0392b; color: #ff8a80; }
+  .pr2-chip--oro { border-color: #c9a227; color: #e8c766; }
+  .pr2-faltan { color: #ff8a80; font-weight: 600; margin: 8px 0; }
+  .pr2-tarjeta textarea.pr2-msg.ctrl { width: 100%; min-height: 420px; padding: 10px 12px; font-size: 14px; line-height: 1.45; }
+  .pr2-acciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+  .pr2-enviado { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; }
+  .pr2-enviado input { width: 22px; height: 22px; }
+  .pr2-tarjeta details { margin-top: 8px; }
+  .pr2-tarjeta .campo { display: block; margin-top: 8px; }
+  .pr2-tarjeta input.ctrl, .pr2-tarjeta textarea.ctrl { width: 100%; }
+</style>

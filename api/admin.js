@@ -13,6 +13,7 @@ import * as feedbackAnonimo from '../lib/panel/feedback-anonimo.js';
 import * as operacion from '../lib/panel/operacion.js';
 import * as sistema from '../lib/panel/sistema.js';
 import * as cobros from '../lib/panel/cobros.js';
+import * as postR2 from '../lib/post-r2/panel.js';   // TEMPORAL post-R2 (docs/post-r2.md)
 
 const RUTAS = [
   ['GET', 'yo', ({ admin }) => ({ admin })],
@@ -117,6 +118,11 @@ const RUTAS = [
   ['POST', 'personas/:id/anonimizar', sistema.anonimizarPersona, ['propietario']],
   ['GET', 'sistema', sistema.sistema],
   ['GET', 'copias/descargar', sistema.descargarCopia, ['propietario']],
+  // TEMPORAL: Mensajes post-R2 (diciembre 2026). Se quita con la sección: docs/post-r2.md
+  ['GET', 'post-r2', postR2.listar],
+  ['POST', 'post-r2/ajustes', postR2.guardarAjustes],
+  ['POST', 'post-r2/:id', postR2.editar],
+  ['POST', 'post-r2/:id/enviado', postR2.marcarEnviado],
   // Ajustes
   ['GET', 'entidad', acciones.entidad],
   ['POST', 'entidad', acciones.guardarEntidad, ['propietario']],

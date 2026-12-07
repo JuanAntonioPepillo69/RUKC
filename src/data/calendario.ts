@@ -17,7 +17,7 @@ export type RondaCalendario = { ronda: number; fecha: string; circuito: Circuito
 export const RONDAS: RondaCalendario[] = [
   { ronda: 1, fecha: '2026-10-17', circuito: 'mijas' },
   { ronda: 2, fecha: '2026-11-22', circuito: 'campillos' },
-  { ronda: 3, fecha: '2026-12-12', circuito: 'kfmalaga', hora: '12:00', cierre: '2026-12-09' },
+  { ronda: 3, fecha: '2026-12-12', circuito: 'kfmalaga', hora: '12:00', cierre: '2026-12-10' },
   { ronda: 4, fecha: '2027-02-06', circuito: 'delsol' },
   { ronda: 5, fecha: '2027-03-13', circuito: 'kfmalaga' },
   { ronda: 6, fecha: '2027-04-24', circuito: 'kfestepona' },
