@@ -111,7 +111,7 @@ function pintarLista() {
     h('span', { class: 'cob-quien' },
       h('span', { class: 'cob-nombre' }, f.piloto),
       h('span', { class: 'cob-sub' }, [f.categoria ?? 'Sin categoría', f.por_pase ? 'Temporada' : null, f.paga_otra_persona ? `Paga ${f.pagador.split(' ')[0]}` : null,
-        f.por_verificar_cent ? 'Por verificar' : null].filter(Boolean).join(' · '))),
+        f.por_verificar_cent ? 'Por verificar' : null, f.descuento_r2 ? 'Dto. R2' : null].filter(Boolean).join(' · '))),
     h('span', { class: 'cob-cuanto' },
       h('span', { class: `cob-pill cob-pill--${f.estado}` }, f.estado === 'pagado' && f.por_pase ? 'Cubierta' : ETIQUETA[f.estado]),
       h('span', { class: 'cob-saldo' }, f.saldo_cent > 0 ? euros(f.saldo_cent) : euros(f.precio_cent)))))));
@@ -195,6 +195,7 @@ function pintarHoja(f: Fila) {
     f.estado === 'pagado' && f.por_pase ? h('p', { class: 'cob-ok' }, 'Ronda cubierta por el pase de temporada.') : null,
     f.estado === 'pagado' && !f.por_pase ? h('p', { class: 'cob-ok' }, 'Pagado. No falta nada.') : null,
     pase ? h('p', { class: 'cob-nota-info' }, pase) : null,
+    f.descuento_r2 ? h('p', { class: 'cob-nota-info' }, f.descuento_r2) : null,   // TEMPORAL post-R2 (docs/post-r2.md)
     f.cobrable_cent > 0 ? h('div', { class: 'cob-cobro' },
       h('label', { class: 'campo', for: 'cob-importe' }, 'Importe (€)'), importe,
       h('p', { class: 'cob-sub' }, 'Toca el método y queda registrado:'),

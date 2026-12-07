@@ -111,7 +111,9 @@ import Admin from '../../layouts/Admin.astro';
       h('section', { class: 'caja' }, h('h2', {}, 'Datos'), form),
       h('section', { class: 'caja' }, h('h2', {}, 'Oportunidad'), op ? h('p', { class: 'sub' }, `${op.temporada} · ${op.origen.replace('_', ' ')} · próxima acción: ${op.proxima_accion ?? '-'} ${fechaHora(op.proxima_accion_en)}`) : '', etapas),
       h('section', { class: 'caja' }, h('h2', {}, 'Registrar interacción'), interaccion)),
-      h('section', { class: 'caja' }, h('h2', {}, 'Inscripciones'), tabla(['Código', 'Ronda', 'Categoría', 'Precio', 'Pagado', 'Saldo', 'Estado', 'Onboarding', ''],
+      h('section', { class: 'caja' }, h('h2', {}, 'Inscripciones'),
+        d.descuento_r2 ? h('p', { class: 'estado medio' }, d.descuento_r2) : '',   // TEMPORAL post-R2 (docs/post-r2.md)
+        tabla(['Código', 'Ronda', 'Categoría', 'Precio', 'Pagado', 'Saldo', 'Estado', 'Onboarding', ''],
         d.inscripciones.map((i: any) => [i.codigo, `R${i.ronda} · ${fecha(i.ronda_fecha)}`, selectorCategoria({ id: i.id, codigo: i.codigo, categoria: i.categoria, estado: i.estado }, () => { cargar(); }), euros(i.precio_cent), euros(i.pagado_cent), euros(i.saldo_cent), etiquetaEstado(i.estado), i.onboarding ?? '-',
           h('span', { class: 'acciones' },
             h('button', { class: 'b b--peq', type: 'button', onclick: () => whatsapp({ tipo: 'confirmacion', inscripcion_id: i.id }) }, 'Confirmación'),

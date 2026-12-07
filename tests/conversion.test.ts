@@ -51,14 +51,14 @@ test('plazas: la copia en línea de la landing da lo mismo que lib/plazas.js', (
   }
 });
 
-test('cierre: la R3 cierra el miércoles 9 de diciembre a las 23:59 de Madrid; la regla general es el miércoles anterior', () => {
+test('cierre: la R3 cierra el jueves 10 de diciembre a las 23:59 de Madrid (ampliado por John); la regla general es el miércoles anterior', () => {
   const r3 = RONDAS.find((r) => r.ronda === 3)!;
-  assert.equal(cierreDe(r3), '2026-12-09');
-  assert.equal(finDeCierre(r3), '2026-12-09T23:59:59+01:00');
+  assert.equal(cierreDe(r3), '2026-12-10');
+  assert.equal(finDeCierre(r3), '2026-12-10T23:59:59+01:00');
   assert.equal(miercolesAnterior('2027-02-06'), '2027-02-03');
   assert.equal(proximaRonda('2026-12-02')?.ronda, 3);
-  assert.equal(proximaRonda('2026-12-09')?.ronda, 3);
-  assert.equal(proximaRonda('2026-12-10')?.ronda, 4);
+  assert.equal(proximaRonda('2026-12-10')?.ronda, 3);
+  assert.equal(proximaRonda('2026-12-11')?.ronda, 4);
 });
 
 test('Stripe: los UTM de la llegada van en los metadatos de la sesión y del pago, sin datos personales', () => {

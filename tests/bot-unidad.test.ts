@@ -63,8 +63,9 @@ test('limpieza: sin emojis ni markdown', () => {
   assert.equal((t.match(EMOJI) ?? []).length, 0);
 });
 
-test('cierre de inscripción: miércoles anterior a la ronda (R3: miércoles 9 de diciembre)', () => {
-  assert.equal(cierreInscripcion('2026-12-12'), '2026-12-09');
+test('cierre de inscripción: miércoles anterior a la ronda (la R3, ampliada por John: jueves 10 de diciembre)', () => {
+  assert.equal(cierreInscripcion('2026-12-12'), '2026-12-10');
+  assert.equal(cierreInscripcion('2027-02-06'), '2027-02-03');
   assert.equal(cierreInscripcion('2026-11-22'), '2026-11-18');
   assert.equal(cierreInscripcion('2026-12-09'), '2026-12-02');
 });
