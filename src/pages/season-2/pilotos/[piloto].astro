@@ -8,6 +8,7 @@ import { cargarTemporada } from '../../../lib/season/load';
 import { fichaPiloto, fichasPilotos, ordinal, urlPiloto, type FichaPiloto } from '../../../lib/season/piloto';
 import { fechaCorta, pts, urlRonda } from '../../../lib/season/format';
 import { SITE } from '../../../config/site';
+import { lineasCategoria } from '../../../lib/season/cara';
 
 export async function getStaticPaths() {
   const t = await cargarTemporada();
@@ -24,6 +25,8 @@ const resumen = f.categorias
 const textoCompartir = `Mi temporada en RUKC: #${f.dorsal} ${f.nombre}, ${resumen}.`;
 const waCompartir = `https://wa.me/?text=${encodeURIComponent(`${textoCompartir} ${url}`)}`;
 const total = t.rondas.length;
+const lineas = Object.fromEntries(f.categorias.map((c) => [c.categoria, lineasCategoria(t, c.categoria)]));
+const json = (x: unknown) => JSON.stringify(x).replace(/</g, '\\u003c');
 ---
 <Base
   title={`#${f.dorsal} ${f.nombre}: su temporada | Temporada 2 | RUKC`}
@@ -96,6 +99,21 @@ const total = t.rondas.length;
             </tbody>
           </table>
         </div>
+
+        {lineas[c.categoria].length > 1 && (
+          <details class="h2h" data-h2h data-yo={f.dorsal} data-nombre={f.nombre}>
+            <summary>Cara a cara con otro piloto de {c.categoria}</summary>
+            <script type="application/json" data-lineas set:html={json(lineas[c.categoria])} />
+            <label class="h2h__pick">
+              <span>Rival</span>
+              <select data-rival>
+                <option value="">Elige un piloto</option>
+                {lineas[c.categoria].filter((l) => l.dorsal !== f.dorsal).map((l) => <option value={l.dorsal}>#{l.dorsal} {l.nombre}</option>)}
+              </select>
+            </label>
+            <div class="h2h__out" data-salida aria-live="polite"></div>
+          </details>
+        )}
       </section>
     ))}
 
@@ -114,6 +132,50 @@ const total = t.rondas.length;
   </main>
   <Footer />
 </Base>
+
+<script>
+  // Cara a cara: se calcula en el navegador con los resultados de la categoría que van en la página.
+  import { caraACara, type LineaPiloto } from '../../../lib/season/cara';
+
+  const el = (tag: string, cls?: string, text?: string) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text; // nunca innerHTML: los nombres vienen de la hoja
+    return e;
+  };
+  const coma = (n: number) => String(n).replace('.', ',');
+  for (const box of document.querySelectorAll<HTMLElement>('[data-h2h]')) {
+    const lineas: LineaPiloto[] = JSON.parse(box.querySelector('[data-lineas]')!.textContent!);
+    const yo = lineas.find((l) => l.dorsal === Number(box.dataset.yo))!;
+    const salida = box.querySelector<HTMLElement>('[data-salida]')!;
+    box.querySelector<HTMLSelectElement>('[data-rival]')!.addEventListener('change', (ev) => {
+      salida.replaceChildren();
+      const rival = lineas.find((l) => l.dorsal === Number((ev.target as HTMLSelectElement).value));
+      if (!rival) return;
+      const c = caraACara(yo, rival);
+      if (!c.comunes) {
+        salida.append(el('p', 'h2h__none', `Todavía no habéis coincidido en ninguna ronda.`));
+        return;
+      }
+      const marcador = el('div', 'h2h__score');
+      const lado = (nombre: string, n: number, gana: boolean) => {
+        const d = el('div', gana ? 'h2h__side is-win' : 'h2h__side');
+        d.append(el('strong', 'tnum', String(n)), el('span', '', nombre));
+        return d;
+      };
+      marcador.append(lado(`#${yo.dorsal} ${yo.nombre}`, c.delanteA, c.delanteA > c.delanteB), el('span', 'h2h__vs', 'delante'), lado(`#${rival.dorsal} ${rival.nombre}`, c.delanteB, c.delanteB > c.delanteA));
+      const resumen = el('p', 'h2h__sum', `${c.comunes} ${c.comunes === 1 ? 'ronda' : 'rondas'} en común · vuelta más rápida: ${c.vueltaA}–${c.vueltaB} · puntos en la temporada: ${coma(c.puntosA)} – ${coma(c.puntosB)}`);
+      const lista = el('ul', 'h2h__rows');
+      const pos = (p: number | null) => (p === null ? 'NC' : `${p}.º`);
+      for (const f of c.filas) {
+        const li = el('li');
+        li.append(el('span', 'h2h__r', `R${f.ronda}`), el('span', f.delante === 'a' ? 'is-win' : '', pos(f.a.pos)), el('span', 'h2h__dash', '·'), el('span', f.delante === 'b' ? 'is-win' : '', pos(f.b.pos)));
+        lista.append(li);
+      }
+      salida.append(marcador, resumen, lista);
+    });
+  }
+</script>
 
 <script>
   // Compartir: hoja nativa del móvil si existe; si no, copia el enlace.
@@ -158,5 +220,20 @@ const total = t.rondas.length;
   .share p { margin: 0 0 16px; color: var(--muted); }
   .share__btns { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
   .share__next a { color: var(--gold-hi); font-weight: 700; }
+  .h2h { margin-top: 18px; padding: 14px 18px; border-radius: 14px; border: 1px solid var(--line); }
+  .h2h summary { cursor: pointer; font-weight: 700; color: var(--gold-hi); }
+  .h2h__pick { display: flex; align-items: center; gap: 10px; margin: 14px 0; font-size: 14px; color: var(--muted); }
+  .h2h__pick select { flex: 1; max-width: 360px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--ink-2, #141416); color: var(--paper); font: inherit; }
+  .h2h__out :global(.h2h__score) { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+  .h2h__out :global(.h2h__side) { display: grid; gap: 2px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); text-align: center; font-size: 14px; color: var(--muted); }
+  .h2h__out :global(.h2h__side strong) { font-family: var(--font-display); font-size: 34px; font-weight: 900; color: var(--paper); }
+  .h2h__out :global(.h2h__side.is-win) { border-color: rgba(212, 166, 42, 0.6); background: rgba(212, 166, 42, 0.08); }
+  .h2h__out :global(.h2h__side.is-win strong) { color: var(--gold-hi); }
+  .h2h__out :global(.h2h__vs) { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .h2h__out :global(.h2h__sum), .h2h__out :global(.h2h__none) { margin: 12px 0 8px; font-size: 14px; color: var(--muted); }
+  .h2h__out :global(.h2h__rows) { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .h2h__out :global(.h2h__rows li) { display: flex; gap: 6px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .h2h__out :global(.h2h__r) { color: var(--muted); font-weight: 700; }
+  .h2h__out :global(.is-win) { color: var(--gold-hi); font-weight: 700; }
   @media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
 </style>
