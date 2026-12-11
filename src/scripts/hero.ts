@@ -155,8 +155,15 @@ export function initHero(root: HTMLElement) {
       schedule(); // draw() solo repinta si el frame más cercano ha cambiado
     }).catch(() => {});
   }
+  // Con ahorro de datos o conexión lenta, solo uno de cada cuatro frames (se pinta el más cercano: va algo más a saltos)
+  // y la portada gasta un 75 % menos (los anuncios traen sobre todo móviles con datos).
+  function conexionLigera() {
+    const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    return !!c && (c.saveData === true || /^(slow-2g|2g|3g)$/.test(c.effectiveType ?? ''));
+  }
   async function loadAll() {
-    const queue = order(v.frames);
+    const ligera = conexionLigera();
+    const queue = order(v.frames).filter((i) => !ligera || i % 4 === 0 || i === v.frames - 1);
     const worker = async () => { while (queue.length) await load(queue.shift()!); };
     await Promise.all(Array.from({ length: CONCURRENCY }, worker));
   }
