@@ -10,6 +10,7 @@ import { campeonato, clasificacionRonda, mencionesRonda, pasaporte, rondasPuntua
 import { CATEGORIAS } from '../../lib/season/types';
 import { ESTADO, fechaCorta, fechaLarga, urlRonda } from '../../lib/season/format';
 import { whatsappUrl } from '../../config/site';
+import { grafoTemporada } from '../../lib/season/jsonld';
 
 const t = await cargarTemporada();
 const disputadas = t.rondas.filter((r) => r.estado === 'disputada');
@@ -26,6 +27,7 @@ const proxima = t.rondas.find((r) => r.fecha >= hoy && r.estado !== 'cancelada')
 <Base
   title="Temporada 2 | Calendario, resultados y clasificación | RUKC"
   description="Calendario de las ocho rondas de la Temporada 2 de RUKC, resultados de cada carrera, clasificación de Ligeros y Pesados, menciones especiales y puntos de penalización."
+  jsonLd={grafoTemporada(t)}
 >
   <Header />
   <main class="season">
@@ -64,6 +66,10 @@ const proxima = t.rondas.find((r) => r.fecha >= hoy && r.estado !== 'cancelada')
           </li>
         ))}
       </ol>
+      <p class="cal-add">
+        <a href="/season-2/calendario.ics" download="RUKC-Temporada-2.ics">Añadir las rondas a mi calendario</a>
+        <span>Google Calendar, iPhone u Outlook. Si cambia una fecha, se actualiza solo.</span>
+      </p>
     </section>
 
     <!-- Clasificación -->
@@ -212,6 +218,8 @@ const proxima = t.rondas.find((r) => r.fecha >= hoy && r.estado !== 'cancelada')
   .round__note { font-size: 13px; color: var(--gold-hi); }
   .round__state { margin-top: auto; padding-top: 10px; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-2); }
   .round__link { font-size: 13px; font-weight: 700; color: var(--gold-hi); }
+  .cal-add { margin: 18px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; font-size: 14px; color: var(--muted); }
+  .cal-add a { font-weight: 700; color: var(--gold-hi); }
   .round.is-disputada { background: rgba(212, 166, 42, 0.05); }
   .round.is-next { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
   .round.is-next .round__state { color: var(--gold-hi); }
