@@ -2,6 +2,7 @@
 // Clasificación de una ronda en una categoría
 import type { FilaRonda } from '../../lib/season/points';
 import { pts } from '../../lib/season/format';
+import { urlPiloto } from '../../lib/season/piloto';
 
 interface Props { filas: FilaRonda[]; categoria: string; mitad?: boolean }
 const { filas, categoria, mitad = false } = Astro.props;
@@ -29,7 +30,7 @@ const conVuelta = filas.some((f) => f.mejorVuelta);
         {filas.map((f) => (
           <tr class:list={[{ 'is-podium': f.pos !== null && f.pos <= 3, 'is-out': f.pos === null }]}>
             <td class="c-pos tnum">{f.pos !== null ? <span class={`pos pos-${f.pos}`}>{f.pos}</span> : <span class="out">{f.dsq ? 'DSQ' : 'NC'}</span>}</td>
-            <th scope="row" class="c-name"><span class="dorsal tnum">#{f.dorsal}</span> {f.nombre}
+            <th scope="row" class="c-name"><a class="driver" href={urlPiloto(f)}><span class="dorsal tnum">#{f.dorsal}</span> {f.nombre}</a>
               {(f.bonus.pole + f.bonus.vueltaRapida + f.bonus.constancia) > 0 && (
                 <span class="show-sm bonus-inline">
                   {f.bonus.pole > 0 && <span class="badge">Pole</span>}
@@ -57,6 +58,8 @@ const conVuelta = filas.some((f) => f.mejorVuelta);
 <style>
   .c-bonus { white-space: nowrap; }
   .bonus-inline { margin-top: 6px; }
+  .driver { color: inherit; text-decoration: none; }
+  .driver:hover { color: var(--gold-hi); }
   .badge { display: inline-block; margin-right: 4px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #0a0a0b; background: var(--grad-gold); }
   .out { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); }
   .gain { color: #6fd38a; font-size: 13px; }
