@@ -1,0 +1,118 @@
+---
+// Evolución del campeonato: puntos acumulados de los cinco primeros de una categoría, ronda a ronda.
+// SVG estático (sin JavaScript). La tabla de clasificación, justo encima, es la vista en tabla de estos datos.
+import type { Evolucion } from '../../lib/season/evolucion';
+import { separarEtiquetas } from '../../lib/season/evolucion';
+import { nombreLimpio } from '../../lib/season/piloto';
+import { pts } from '../../lib/season/format';
+
+interface Props { evo: Evolucion; categoria: string }
+const { evo, categoria } = Astro.props;
+
+// Paleta categórica validada para fondo oscuro (5 tonos, daltonismo incluido).
+const COLORES = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b'];
+
+const corto = (nombre: string) => {
+  const partes = nombreLimpio(nombre).split(/\s+/).filter(Boolean);
+  return partes.length > 1 ? partes[partes.length - 1] : partes[0] ?? '';
+};
+const ultimo = evo.rondas.length - 1;
+
+// Escala Y con un tope "redondo" y 4 líneas de guía.
+const paso = (() => {
+  const bruto = evo.max / 4;
+  const mag = 10 ** Math.floor(Math.log10(bruto));
+  return [1, 2, 2.5, 5, 10].map((k) => k * mag).find((v) => v >= bruto) ?? bruto;
+})();
+const tope = paso * Math.ceil(evo.max / paso);
+const guias = Array.from({ length: Math.round(tope / paso) + 1 }, (_, i) => i * paso);
+
+// Dos maquetas: ancha (pantallas de 640 px o más) y estrecha (móvil), para que el texto no se encoja.
+const maqueta = (W: number, H: number, r: number, conValor: boolean) => {
+  const M = { t: 14, r, b: 30, l: 34 };
+  const pw = W - M.l - M.r, ph = H - M.t - M.b;
+  const x = (i: number) => M.l + (evo.rondas.length === 1 ? pw / 2 : (i * pw) / (evo.rondas.length - 1));
+  const y = (v: number) => M.t + ph - (v / tope) * ph;
+  const yEtiquetas = separarEtiquetas(evo.series.map((s) => y(s.acumulado[ultimo])), 15, M.t + 4, M.t + ph);
+  const series = evo.series.map((s, k) => ({
+    ...s,
+    color: COLORES[k % COLORES.length],
+    d: s.acumulado.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' '),
+    etiquetaY: yEtiquetas[k],
+    corto: corto(s.nombre),
+  }));
+  return { W, H, M, pw, ph, x, y, series, conValor };
+};
+const maquetas = [
+  { clase: 'evo__svg--ancho', ...maqueta(480, 280, 118, true) },
+  { clase: 'evo__svg--estrecho', ...maqueta(330, 250, 86, false) },
+];
+const series = maquetas[0].series;
+const resumen = series.map((s) => `${s.pos}.º #${s.dorsal} ${nombreLimpio(s.nombre)}, ${pts(s.acumulado[ultimo])} puntos`).join('; ');
+---
+<figure class="evo">
+  <figcaption class="evo__cap">Evolución · puntos acumulados de los cinco primeros</figcaption>
+  {maquetas.map(({ clase, W, H, M, pw, x, y, series: ss, conValor }) => (
+  <svg class={clase} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Evolución del campeonato ${categoria}, rondas ${evo.rondas.map((r) => `R${r}`).join(' a ')}: ${resumen}.`}>
+    {guias.map((g) => (
+      <g class="evo__grid">
+        <line x1={M.l} x2={M.l + pw} y1={y(g)} y2={y(g)} />
+        <text x={M.l - 8} y={y(g) + 4} text-anchor="end">{g}</text>
+      </g>
+    ))}
+    {evo.rondas.map((r, i) => (
+      <text class="evo__axis" x={x(i)} y={H - 8} text-anchor="middle">R{r}</text>
+    ))}
+    {ss.slice().reverse().map((s) => (
+      <g class="evo__serie">
+        <path d={s.d} stroke={s.color} />
+        {s.acumulado.map((v, i) => (
+          <g class="evo__pt">
+            <circle cx={x(i)} cy={y(v)} r="4.5" fill={s.color} />
+            <circle class="evo__hit" cx={x(i)} cy={y(v)} r="11"><title>{`R${evo.rondas[i]} · #${s.dorsal} ${nombreLimpio(s.nombre)} · ${pts(v)} pts`}</title></circle>
+          </g>
+        ))}
+        <line class="evo__lead" x1={x(ultimo) + 7} x2={x(ultimo) + 13} y1={y(s.acumulado[ultimo])} y2={s.etiquetaY} />
+        <text class="evo__label" x={x(ultimo) + 16} y={s.etiquetaY + 4}>
+          <tspan class="evo__dorsal">#{s.dorsal}</tspan> {s.corto}{conValor && <tspan class="evo__val"> {pts(s.acumulado[ultimo])}</tspan>}
+        </text>
+      </g>
+    ))}
+  </svg>
+  ))}
+  <ul class="evo__legend">
+    {series.map((s) => (
+      <li><span class="evo__sw" style={`background:${s.color}`} aria-hidden="true"></span>{s.pos}.º #{s.dorsal} {nombreLimpio(s.nombre)} · {pts(s.acumulado[ultimo])}</li>
+    ))}
+  </ul>
+  <p class="evo__note">Puntos sin descarte; la clasificación de arriba es la oficial.</p>
+</figure>
+
+<style>
+  .evo { margin: 20px 0 0; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--ink-2); }
+  .evo__cap { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .evo svg { display: block; width: 100%; height: auto; max-width: 720px; overflow: visible; }
+  .evo__svg--estrecho { display: none !important; }
+  @media (max-width: 639px) {
+    .evo__svg--ancho { display: none !important; }
+    .evo__svg--estrecho { display: block !important; }
+  }
+  .evo__grid line { stroke: rgba(246, 243, 236, 0.1); stroke-width: 1; }
+  .evo__grid text, .evo__axis { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .evo__serie path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .evo__pt circle:first-child { stroke: var(--ink-2); stroke-width: 2; }
+  .evo__hit { fill: transparent; cursor: default; }
+  .evo__pt:hover circle:first-child { r: 6; }
+  .evo__lead { stroke: rgba(246, 243, 236, 0.3); stroke-width: 1; }
+  .evo__label { fill: var(--paper); font-size: 13px; font-weight: 600; }
+  .evo__dorsal { fill: var(--gold-hi); font-weight: 800; }
+  .evo__val { fill: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .evo__legend { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13.5px; color: var(--paper); }
+  .evo__legend li { display: inline-flex; align-items: center; gap: 6px; }
+  .evo__sw { width: 14px; height: 3px; border-radius: 2px; flex: none; }
+  .evo__note { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+  @media (forced-colors: active) {
+    .evo__serie path { stroke: CanvasText; }
+    .evo__pt circle:first-child { fill: CanvasText; }
+  }
+</style>

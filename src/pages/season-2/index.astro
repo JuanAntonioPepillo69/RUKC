@@ -5,6 +5,7 @@ import Footer from '../../components/Footer.astro';
 import DemoBanner from '../../components/season/DemoBanner.astro';
 import Standings from '../../components/season/Standings.astro';
 import Mentions from '../../components/season/Mentions.astro';
+import Evolution from '../../components/season/Evolution.astro';
 import { cargarTemporada } from '../../lib/season/load';
 import { campeonato, clasificacionRonda, mencionesRonda, pasaporte, rondasPuntuables, PUNTOS_POSICION, PUNTOS_FINALIZAR, BONUS, PP_LIMITE } from '../../lib/season/points';
 import { CATEGORIAS } from '../../lib/season/types';
@@ -12,12 +13,13 @@ import { ESTADO, fechaCorta, fechaLarga, urlRonda } from '../../lib/season/forma
 import { whatsappUrl } from '../../config/site';
 import { grafoTemporada } from '../../lib/season/jsonld';
 import { recordsCircuito } from '../../lib/season/records';
+import { evolucion } from '../../lib/season/evolucion';
 import { fichasPilotos, urlPiloto } from '../../lib/season/piloto';
 
 const t = await cargarTemporada();
 const disputadas = t.rondas.filter((r) => r.estado === 'disputada');
 const puntuables = rondasPuntuables(t);
-const tablas = CATEGORIAS.map((c) => ({ categoria: c, ...campeonato(t, c) }));
+const tablas = CATEGORIAS.map((c) => ({ categoria: c, ...campeonato(t, c), evo: evolucion(t, c) }));
 const pp = pasaporte(t);
 const records = recordsCircuito(t);
 const conFicha = new Set(fichasPilotos(t).map((f) => f.dorsal));
@@ -91,6 +93,7 @@ const proxima = t.rondas.find((r) => r.fecha >= hoy && r.estado !== 'cancelada')
         <div class:list={['panel', { 'is-on': x.categoria === tablas[0].categoria }]} role="tabpanel" id={`panel-${x.categoria}`} aria-labelledby={`tab-${x.categoria}`}>
           <h3 class="panel__title">{x.categoria} <span>{x.categoria === 'Ligeros' ? '70 a 80 kg' : '85 kg o más'}</span></h3>
           <Standings filas={x.filas} rondas={x.rondas} descarte={x.descarte} categoria={x.categoria} />
+          {x.evo && <Evolution evo={x.evo} categoria={x.categoria} />}
         </div>
       ))}
       <details class="rules">
