@@ -123,6 +123,27 @@ test('menciones automáticas: pole y mayor remontada', () => {
   assert.equal(r.pilotos[0].dorsal, 2);
 });
 
+test('menciones de la hoja que repiten una automática no salen dos veces: se queda la automática con el texto de la hoja', () => {
+  const t = temporada([ronda(1)], [res(1, 1, 1, { pole: true, vueltaRapida: true, salida: 1 }), res(1, 2, 2, { salida: 6 })], {
+    menciones: [
+      { ronda: 1, titulo: 'VUELTA RÁPIDA LIGEROS', dorsal: 1, texto: 'P1 firmó la vuelta rápida de la carrera: 58.023.' },
+      { ronda: 1, titulo: 'Pole Ligeros', dorsal: 1, texto: '' },
+      { ronda: 1, titulo: 'Mayor remontada ligeros', dorsal: 2, texto: 'Salió 6.º y acabó 2.º.' },
+      { ronda: 1, titulo: 'Piloto del día', dorsal: 2, texto: 'Votado por la parrilla.' },
+      { ronda: 1, titulo: 'Pole Ligeros', dorsal: 2, texto: 'Otro dorsal: no es la misma.' },
+    ],
+  });
+  const m = mencionesRonda(t, 1);
+  const vr = m.filter((x) => x.titulo === 'Vuelta rápida');
+  assert.equal(vr.length, 1);
+  assert.equal(vr[0].texto, 'P1 firmó la vuelta rápida de la carrera: 58.023.');
+  assert.equal(m.filter((x) => x.titulo === 'Pole position').length, 1);
+  assert.equal(m.find((x) => x.titulo === 'Mayor remontada')!.texto, 'Salió 6.º y acabó 2.º.');
+  assert.ok(m.some((x) => x.titulo === 'Piloto del día' && !x.auto));
+  assert.ok(m.some((x) => x.titulo === 'Pole Ligeros' && x.pilotos[0].dorsal === 2 && !x.auto));
+  assert.equal(m.filter((x) => !x.auto).length, 2);
+});
+
 test('la tabla del Art. 46 de /reglamento coincide con el cálculo de la web', async () => {
   const fs = await import('node:fs');
   const { PUNTOS_POSICION, PUNTOS_FINALIZAR } = await import('../src/lib/season/points.ts');

@@ -3,6 +3,7 @@
 import type { FilaCampeonato } from '../../lib/season/points';
 import type { Ronda } from '../../lib/season/types';
 import { pts, urlRonda } from '../../lib/season/format';
+import { urlPiloto } from '../../lib/season/piloto';
 
 interface Props { filas: FilaCampeonato[]; rondas: Ronda[]; descarte: boolean; categoria: string }
 const { filas, rondas, descarte, categoria } = Astro.props;
@@ -28,7 +29,7 @@ const { filas, rondas, descarte, categoria } = Astro.props;
         {filas.map((f) => (
           <tr class:list={[{ 'is-podium': f.pos <= 3 }]}>
             <td class="c-pos tnum"><span class={`pos pos-${f.pos}`}>{f.pos}</span>{f.sorteo && <span class="tie" title="Empate total: se resuelve por sorteo ante el Comité (Art. 49)">*</span>}</td>
-            <th scope="row" class="c-name"><span class="dorsal tnum">#{f.dorsal}</span> {f.nombre}</th>
+            <th scope="row" class="c-name"><a class="driver" href={urlPiloto(f)}><span class="dorsal tnum">#{f.dorsal}</span> {f.nombre}</a></th>
             {f.porRonda.map((p, i) => (
               <td class:list={['c-round tnum', { 'is-dropped': f.descartada === i, 'is-absent': p === null }]}>
                 {p === null ? '–' : pts(p)}
@@ -53,5 +54,7 @@ const { filas, rondas, descarte, categoria } = Astro.props;
   .standings td.is-dropped { text-decoration: line-through; color: var(--muted-2); }
   .standings td.is-absent { color: var(--muted-2); }
   .tie { color: var(--gold); margin-left: 2px; }
+  .driver { color: inherit; text-decoration: none; }
+  .driver:hover { color: var(--gold-hi); }
   .empty { color: var(--muted); padding: 24px 0; }
 </style>

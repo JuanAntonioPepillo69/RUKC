@@ -5,17 +5,24 @@ import Footer from '../../components/Footer.astro';
 import DemoBanner from '../../components/season/DemoBanner.astro';
 import Standings from '../../components/season/Standings.astro';
 import Mentions from '../../components/season/Mentions.astro';
+import Evolution from '../../components/season/Evolution.astro';
 import { cargarTemporada } from '../../lib/season/load';
 import { campeonato, clasificacionRonda, mencionesRonda, pasaporte, rondasPuntuables, PUNTOS_POSICION, PUNTOS_FINALIZAR, BONUS, PP_LIMITE } from '../../lib/season/points';
 import { CATEGORIAS } from '../../lib/season/types';
 import { ESTADO, fechaCorta, fechaLarga, urlRonda } from '../../lib/season/format';
 import { whatsappUrl } from '../../config/site';
+import { grafoTemporada } from '../../lib/season/jsonld';
+import { recordsCircuito } from '../../lib/season/records';
+import { evolucion } from '../../lib/season/evolucion';
+import { fichasPilotos, urlPiloto } from '../../lib/season/piloto';
 
 const t = await cargarTemporada();
 const disputadas = t.rondas.filter((r) => r.estado === 'disputada');
 const puntuables = rondasPuntuables(t);
-const tablas = CATEGORIAS.map((c) => ({ categoria: c, ...campeonato(t, c) }));
+const tablas = CATEGORIAS.map((c) => ({ categoria: c, ...campeonato(t, c), evo: evolucion(t, c) }));
 const pp = pasaporte(t);
+const records = recordsCircuito(t);
+const conFicha = new Set(fichasPilotos(t).map((f) => f.dorsal));
 const ultimas = [...disputadas].reverse();
 const nMedia = (r: { ronda: number; videos: unknown[] }) => t.media.filter((m) => m.ronda === r.ronda).length + r.videos.length;
 const ganadores = (ronda: number) => CATEGORIAS.map((c) => ({ c, f: clasificacionRonda(t, ronda, c).find((x) => x.pos === 1) }));
@@ -26,6 +33,7 @@ const proxima = t.rondas.find((r) => r.fecha >= hoy && r.estado !== 'cancelada')
 <Base
   title="Temporada 2 | Calendario, resultados y clasificación | RUKC"
   description="Calendario de las ocho rondas de la Temporada 2 de RUKC, resultados de cada carrera, clasificación de Ligeros y Pesados, menciones especiales y puntos de penalización."
+  jsonLd={grafoTemporada(t)}
 >
   <Header />
   <main class="season">
@@ -45,6 +53,7 @@ const proxima = t.rondas.find((r) => r.fecha >= hoy && r.estado !== 'cancelada')
         <a href="#clasificacion">Clasificación</a>
         <a href="#rondas">Rondas</a>
         <a href="#menciones">Menciones</a>
+        {records.length > 0 && <a href="#records">Récords</a>}
         <a href="#penalizaciones">Penalizaciones</a>
       </nav>
     </section>
@@ -64,6 +73,10 @@ const proxima = t.rondas.find((r) => r.fecha >= hoy && r.estado !== 'cancelada')
           </li>
         ))}
       </ol>
+      <p class="cal-add">
+        <a href="/season-2/calendario.ics" download="RUKC-Temporada-2.ics">Añadir las rondas a mi calendario</a>
+        <span>Para Google Calendar, iPhone u Outlook. Si cambia una fecha, vuelve a descargarlo.</span>
+      </p>
     </section>
 
     <!-- Clasificación -->
@@ -80,6 +93,7 @@ const proxima = t.rondas.find((r) => r.fecha >= hoy && r.estado !== 'cancelada')
         <div class:list={['panel', { 'is-on': x.categoria === tablas[0].categoria }]} role="tabpanel" id={`panel-${x.categoria}`} aria-labelledby={`tab-${x.categoria}`}>
           <h3 class="panel__title">{x.categoria} <span>{x.categoria === 'Ligeros' ? '70 a 80 kg' : '85 kg o más'}</span></h3>
           <Standings filas={x.filas} rondas={x.rondas} descarte={x.descarte} categoria={x.categoria} />
+          {x.evo && <Evolution evo={x.evo} categoria={x.categoria} />}
         </div>
       ))}
       <details class="rules">
@@ -125,6 +139,22 @@ const proxima = t.rondas.find((r) => r.fecha >= hoy && r.estado !== 'cancelada')
     </section>
 
     <!-- Penalizaciones -->
+    {records.length > 0 && (
+      <section class="wrap block" id="records" aria-labelledby="h-rec">
+        <h2 class="block__title" id="h-rec">Récords de vuelta</h2>
+        <p class="muted block__lead">La vuelta más rápida de la temporada en cada circuito, en cualquier categoría.</p>
+        <ul class="records">
+          {records.map((x) => (
+            <li class="record">
+              <p class="record__place">{x.circuito}</p>
+              <p class="record__time tnum">{x.tiempo}</p>
+              <p class="record__who">{conFicha.has(x.dorsal) ? <a href={urlPiloto(x)}>#{x.dorsal} {x.nombre}</a> : <strong>#{x.dorsal} {x.nombre}</strong>} · R{x.ronda} · {x.categoria}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
     <section class="wrap block" id="penalizaciones" aria-labelledby="h-pp">
       <h2 class="block__title" id="h-pp">Puntos de penalización</h2>
       <p class="muted block__lead">Saldo de los últimos 12 meses por dorsal. Al llegar a {PP_LIMITE}, el piloto queda suspendido para la siguiente prueba (Art. 45).</p>
@@ -212,6 +242,16 @@ const proxima = t.rondas.find((r) => r.fecha >= hoy && r.estado !== 'cancelada')
   .round__note { font-size: 13px; color: var(--gold-hi); }
   .round__state { margin-top: auto; padding-top: 10px; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-2); }
   .round__link { font-size: 13px; font-weight: 700; color: var(--gold-hi); }
+  .records { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .record { padding: 18px 20px; border-radius: 14px; border: 1px solid var(--line); background: rgba(246, 243, 236, 0.02); }
+  .record p { margin: 0; }
+  .record__place { font-family: var(--font-display); font-weight: 700; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
+  .record__time { margin-top: 6px !important; font-family: var(--font-display); font-weight: 900; font-size: 34px; letter-spacing: -0.02em; }
+  .record__who { margin-top: 4px !important; font-size: 14px; color: var(--muted); }
+  .record__who a { color: var(--paper); font-weight: 700; text-decoration: none; }
+  .record__who a:hover { color: var(--gold-hi); }
+  .cal-add { margin: 18px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; font-size: 14px; color: var(--muted); }
+  .cal-add a { font-weight: 700; color: var(--gold-hi); }
   .round.is-disputada { background: rgba(212, 166, 42, 0.05); }
   .round.is-next { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
   .round.is-next .round__state { color: var(--gold-hi); }

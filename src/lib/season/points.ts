@@ -178,6 +178,23 @@ export function pasaporte(t: Temporada, hoy = new Date()) {
     .sort((a, b) => b.pp - a.pp || a.dorsal - b.dorsal);
 }
 
+const TIPOS_AUTO: [RegExp, string][] = [
+  [/\bpole\b/, 'Pole position'],
+  [/\bvuelta rapida\b/, 'Vuelta rápida'],
+  [/\bremontada\b/, 'Mayor remontada'],
+  [/\bconstancia\b/, 'Constancia'],
+];
+const normaliza = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+/** La mención automática que una de la hoja repite (mismo tipo, mismo dorsal y, si lo dice, misma categoría). */
+function automaticaRepetida(auto: MencionRonda[], titulo: string, dorsal: number): MencionRonda | undefined {
+  const t = normaliza(titulo);
+  const tipo = TIPOS_AUTO.find(([re]) => re.test(t))?.[1];
+  if (!tipo) return undefined;
+  const cat: Categoria | null = /\bligeros\b/.test(t) ? 'Ligeros' : /\bpesados\b/.test(t) ? 'Pesados' : null;
+  return auto.find((a) => a.auto && a.titulo === tipo && (!cat || a.categoria === cat) && a.pilotos.some((p) => p.dorsal === dorsal));
+}
+
 export interface MencionRonda { titulo: string; categoria: Categoria | null; pilotos: { dorsal: number; nombre: string }[]; texto: string; auto: boolean }
 
 /** Menciones de una ronda: las automáticas (pole, vuelta rápida, constancia, mayor remontada) más las de la hoja. */
@@ -195,6 +212,10 @@ export function mencionesRonda(t: Temporada, ronda: number): MencionRonda[] {
     if (best > 0) add('Mayor remontada', filas.filter((f) => f.remontada === best), `${best} posiciones ganadas desde la salida.`);
   }
   for (const m of t.menciones.filter((x) => x.ronda === ronda)) {
+    // Si la hoja repite una mención automática (mismo tipo y dorsal), no se pinta dos veces:
+    // se queda la automática y, si la hoja trae texto (p. ej. el tiempo de la vuelta), se usa ese texto.
+    const repetida = m.dorsal !== null ? automaticaRepetida(out, m.titulo, m.dorsal) : undefined;
+    if (repetida) { if (m.texto) repetida.texto = m.texto; continue; }
     out.push({ titulo: m.titulo, categoria: null, pilotos: m.dorsal !== null ? [{ dorsal: m.dorsal, nombre: nombreDe(t, m.dorsal) }] : [], texto: m.texto, auto: false });
   }
   return out;

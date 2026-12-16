@@ -1,0 +1,239 @@
+---
+// Ficha pública de cada piloto con al menos una ronda corrida: /season-2/pilotos/44-gonzalo-vergara
+import Base from '../../../layouts/Base.astro';
+import Header from '../../../components/Header.astro';
+import Footer from '../../../components/Footer.astro';
+import DemoBanner from '../../../components/season/DemoBanner.astro';
+import { cargarTemporada } from '../../../lib/season/load';
+import { fichaPiloto, fichasPilotos, ordinal, urlPiloto, type FichaPiloto } from '../../../lib/season/piloto';
+import { fechaCorta, pts, urlRonda } from '../../../lib/season/format';
+import { SITE } from '../../../config/site';
+import { lineasCategoria } from '../../../lib/season/cara';
+
+export async function getStaticPaths() {
+  const t = await cargarTemporada();
+  return fichasPilotos(t).map((f) => ({ params: { piloto: urlPiloto(f).split('/').pop() }, props: { dorsal: f.dorsal } }));
+}
+
+const t = await cargarTemporada();
+const f = fichaPiloto(t, Astro.props.dorsal) as FichaPiloto;
+const url = new URL(urlPiloto(f), Astro.site).href;
+const principal = f.categorias[0];
+const resumen = f.categorias
+  .map((c) => `${ordinal(c.pos)} en ${c.categoria} con ${pts(c.puntos)} ${c.puntos === 1 ? 'punto' : 'puntos'}`)
+  .join(' y ');
+const textoCompartir = `Mi temporada en RUKC: #${f.dorsal} ${f.nombre}, ${resumen}.`;
+const waCompartir = `https://wa.me/?text=${encodeURIComponent(`${textoCompartir} ${url}`)}`;
+const total = t.rondas.length;
+const lineas = Object.fromEntries(f.categorias.map((c) => [c.categoria, lineasCategoria(t, c.categoria)]));
+const json = (x: unknown) => JSON.stringify(x).replace(/</g, '\\u003c');
+---
+<Base
+  title={`#${f.dorsal} ${f.nombre}: su temporada | Temporada 2 | RUKC`}
+  description={`#${f.dorsal} ${f.nombre} en la Temporada 2 de RUKC: ${resumen} tras ${f.rondasCorridas} ${f.rondasCorridas === 1 ? 'ronda' : 'rondas'}. Resultados, poles, vueltas rápidas y mejores vueltas.`}
+  image={`/og${urlPiloto(f)}.png`}
+  noindex={f.provisional}
+  jsonLd={{ '@context': 'https://schema.org', '@type': 'ProfilePage', url, mainEntity: { '@type': 'Person', name: f.nombre, memberOf: { '@type': 'SportsTeam', name: SITE.name } } }}
+>
+  <Header />
+  <main class="driver-page">
+    <section class="wrap head">
+      <a class="back" href="/season-2#clasificacion">Clasificación</a>
+      <p class="eyebrow">Temporada 2 · {f.categorias.map((c) => c.categoria).join(' y ')}</p>
+      <h1 class="h2 name"><span class="num tnum">#{f.dorsal}</span> {f.nombre}</h1>
+      {f.provisional && <p class="note">Nombre provisional: saldrá el nombre público en cuanto el piloto complete su ficha.</p>}
+      <DemoBanner t={t} />
+    </section>
+
+    {f.categorias.map((c) => (
+      <section class="wrap block" aria-labelledby={`h-${c.categoria}`}>
+        <h2 class="block__title" id={`h-${c.categoria}`}>{c.categoria}</h2>
+        <dl class="kpis">
+          <div class="kpi kpi--main">
+            <dt>Campeonato</dt>
+            <dd class="tnum">{ordinal(c.pos)}{c.sorteo && <span title="Empate total: se resuelve por sorteo ante el Comité (Art. 49)">*</span>}<small>de {c.pilotosEnCategoria}</small></dd>
+          </div>
+          <div class="kpi"><dt>Puntos</dt><dd class="tnum">{pts(c.puntos)}</dd></div>
+          <div class="kpi">
+            <dt>{c.pos === 1 ? 'Líder' : 'Al líder'}</dt>
+            <dd class="tnum">{c.pos === 1 ? '—' : `−${pts(c.aLider)}`}</dd>
+          </div>
+          <div class="kpi"><dt>Victorias</dt><dd class="tnum">{c.victorias}</dd></div>
+          <div class="kpi"><dt>Podios</dt><dd class="tnum">{c.podios}</dd></div>
+          <div class="kpi"><dt>Poles</dt><dd class="tnum">{c.poles}</dd></div>
+          <div class="kpi"><dt>Vueltas rápidas</dt><dd class="tnum">{c.vueltasRapidas}</dd></div>
+          <div class="kpi"><dt>Mejor resultado</dt><dd class="tnum">{c.mejorPos !== null ? ordinal(c.mejorPos) : '—'}</dd></div>
+        </dl>
+        {c.pos > 1 && c.aDelante > 0 && (
+          <p class="gap">A {pts(c.aDelante)} {c.aDelante === 1 ? 'punto' : 'puntos'} del {ordinal(c.pos - 1)} puesto. Quedan {t.rondas.filter((r) => r.estado === 'programada').length} rondas por disputar.</p>
+        )}
+
+        <div class="table-scroll" tabindex="0" role="region" aria-label={`Rondas de ${f.nombre} en ${c.categoria}`}>
+          <table class="table rounds">
+            <caption class="sr-only">Resultados de #{f.dorsal} {f.nombre} en cada ronda, categoría {c.categoria}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Ronda</th>
+                <th scope="col" class="c-num">Pos</th>
+                <th scope="col" class="c-num hide-sm">Salida</th>
+                <th scope="col" class="c-num hide-sm">Mejor vuelta</th>
+                <th scope="col" class="c-bonus">Bonus</th>
+                <th scope="col" class="c-total">Puntos</th>
+              </tr>
+            </thead>
+            <tbody>
+              {c.rondas.map(({ ronda: r, fila: x }) => (
+                <tr class:list={[{ 'is-absent': !x, 'is-podium': x && x.pos !== null && x.pos <= 3 }]}>
+                  <th scope="row"><a href={urlRonda(r)}>R{r.ronda} · {r.circuito}</a> <span class="date">{fechaCorta(r.fecha)}</span></th>
+                  <td class="c-num tnum">{!x ? '–' : x.pos !== null ? <span class={`pos pos-${x.pos}`}>{x.pos}</span> : (x.dsq ? 'DSQ' : 'NC')}</td>
+                  <td class="c-num tnum hide-sm">{x?.salida ?? '–'}{x && x.remontada !== null && x.remontada > 0 && <span class="gain"> +{x.remontada}</span>}</td>
+                  <td class="c-num tnum hide-sm">{x?.mejorVuelta || '–'}</td>
+                  <td class="c-bonus">
+                    {x && x.bonus.pole > 0 && <span class="badge" title="Pole position, +2">Pole</span>}
+                    {x && x.bonus.vueltaRapida > 0 && <span class="badge" title="Vuelta rápida, +2">VR</span>}
+                    {x && x.bonus.constancia > 0 && <span class="badge" title="Constancia, +3">Const.</span>}
+                  </td>
+                  <td class="c-total tnum">{x ? pts(x.puntos) : '–'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {lineas[c.categoria].length > 1 && (
+          <details class="h2h" data-h2h data-yo={f.dorsal} data-nombre={f.nombre}>
+            <summary>Cara a cara con otro piloto de {c.categoria}</summary>
+            <script type="application/json" data-lineas set:html={json(lineas[c.categoria])} />
+            <label class="h2h__pick">
+              <span>Rival</span>
+              <select data-rival>
+                <option value="">Elige un piloto</option>
+                {lineas[c.categoria].filter((l) => l.dorsal !== f.dorsal).map((l) => <option value={l.dorsal}>#{l.dorsal} {l.nombre}</option>)}
+              </select>
+            </label>
+            <div class="h2h__out" data-salida aria-live="polite"></div>
+          </details>
+        )}
+      </section>
+    ))}
+
+    <section class="wrap block share" aria-labelledby="h-share">
+      <h2 class="block__title" id="h-share">¿Es tu ficha?</h2>
+      <p>Compártela con tu gente. Cada ronda que corras, se actualiza sola.</p>
+      <div class="share__btns">
+        <a class="btn btn--gold" href={waCompartir} target="_blank" rel="noopener">Compartir por WhatsApp</a>
+        <button class="btn btn--ghost" type="button" data-share data-url={url} data-text={textoCompartir}>Copiar enlace</button>
+      </div>
+      <p class="share__next">
+        {principal && <>Quedan {t.rondas.filter((r) => r.estado === 'programada').length} de {total} rondas. </>}
+        <a href="/inscripcion">Reserva tu plaza para la siguiente</a>.
+      </p>
+    </section>
+  </main>
+  <Footer />
+</Base>
+
+<script>
+  // Cara a cara: se calcula en el navegador con los resultados de la categoría que van en la página.
+  import { caraACara, type LineaPiloto } from '../../../lib/season/cara';
+
+  const el = (tag: string, cls?: string, text?: string) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text; // nunca innerHTML: los nombres vienen de la hoja
+    return e;
+  };
+  const coma = (n: number) => String(n).replace('.', ',');
+  for (const box of document.querySelectorAll<HTMLElement>('[data-h2h]')) {
+    const lineas: LineaPiloto[] = JSON.parse(box.querySelector('[data-lineas]')!.textContent!);
+    const yo = lineas.find((l) => l.dorsal === Number(box.dataset.yo))!;
+    const salida = box.querySelector<HTMLElement>('[data-salida]')!;
+    box.querySelector<HTMLSelectElement>('[data-rival]')!.addEventListener('change', (ev) => {
+      salida.replaceChildren();
+      const rival = lineas.find((l) => l.dorsal === Number((ev.target as HTMLSelectElement).value));
+      if (!rival) return;
+      const c = caraACara(yo, rival);
+      if (!c.comunes) {
+        salida.append(el('p', 'h2h__none', `Todavía no habéis coincidido en ninguna ronda.`));
+        return;
+      }
+      const marcador = el('div', 'h2h__score');
+      const lado = (nombre: string, n: number, gana: boolean) => {
+        const d = el('div', gana ? 'h2h__side is-win' : 'h2h__side');
+        d.append(el('strong', 'tnum', String(n)), el('span', '', nombre));
+        return d;
+      };
+      marcador.append(lado(`#${yo.dorsal} ${yo.nombre}`, c.delanteA, c.delanteA > c.delanteB), el('span', 'h2h__vs', 'delante'), lado(`#${rival.dorsal} ${rival.nombre}`, c.delanteB, c.delanteB > c.delanteA));
+      const resumen = el('p', 'h2h__sum', `${c.comunes} ${c.comunes === 1 ? 'ronda' : 'rondas'} en común · vuelta más rápida: ${c.vueltaA}–${c.vueltaB} · puntos en la temporada: ${coma(c.puntosA)} – ${coma(c.puntosB)}`);
+      const lista = el('ul', 'h2h__rows');
+      const pos = (p: number | null) => (p === null ? 'NC' : `${p}.º`);
+      for (const f of c.filas) {
+        const li = el('li');
+        li.append(el('span', 'h2h__r', `R${f.ronda}`), el('span', f.delante === 'a' ? 'is-win' : '', pos(f.a.pos)), el('span', 'h2h__dash', '·'), el('span', f.delante === 'b' ? 'is-win' : '', pos(f.b.pos)));
+        lista.append(li);
+      }
+      salida.append(marcador, resumen, lista);
+    });
+  }
+</script>
+
+<script>
+  // Compartir: hoja nativa del móvil si existe; si no, copia el enlace.
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-share]')) {
+    b.addEventListener('click', async () => {
+      const url = b.dataset.url ?? location.href;
+      const text = b.dataset.text ?? '';
+      try {
+        if (navigator.share) { await navigator.share({ title: document.title, text, url }); return; }
+        await navigator.clipboard.writeText(url);
+        b.textContent = 'Enlace copiado';
+      } catch { /* el usuario cerró la hoja de compartir */ }
+    });
+  }
+</script>
+
+<style>
+  .driver-page { padding-top: 120px; padding-bottom: clamp(64px, 8vw, 112px); }
+  .head { display: grid; gap: 14px; }
+  .back { font-size: 14px; font-weight: 600; color: var(--muted); text-decoration: none; }
+  .back::before { content: '← '; }
+  .back:hover { color: var(--paper); }
+  .name .num { background: var(--grad-gold); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .note { margin: 0; font-size: 14px; color: var(--muted); }
+  .block { padding-top: clamp(40px, 5vw, 64px); }
+  .block__title { font-size: clamp(24px, 2.8vw, 36px); font-weight: 900; letter-spacing: -0.02em; margin-bottom: 16px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 18px; }
+  .kpi { padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: rgba(246, 243, 236, 0.02); }
+  .kpi dt { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .kpi dd { margin: 6px 0 0; font-family: var(--font-display); font-weight: 900; font-size: clamp(24px, 3vw, 34px); }
+  .kpi dd small { margin-left: 6px; font-family: var(--font-body, inherit); font-size: 13px; font-weight: 600; color: var(--muted); }
+  .kpi--main { border-color: rgba(212, 166, 42, 0.5); background: rgba(212, 166, 42, 0.06); }
+  .kpi--main dd { color: var(--gold-hi); }
+  .gap { margin: 0 0 18px; color: var(--muted); font-size: 15px; }
+  .rounds th[scope='row'] a { color: inherit; text-decoration: none; font-weight: 700; }
+  .rounds th[scope='row'] a:hover { color: var(--gold-hi); }
+  .rounds .date { margin-left: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .rounds tr.is-absent { color: var(--muted-2); }
+  .gain { color: #6fd38a; font-size: 13px; }
+  .badge { display: inline-block; margin-right: 4px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #0a0a0b; background: var(--grad-gold); }
+  .rounds .c-bonus { white-space: nowrap; }
+  .share p { margin: 0 0 16px; color: var(--muted); }
+  .share__btns { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+  .share__next a { color: var(--gold-hi); font-weight: 700; }
+  .h2h { margin-top: 18px; padding: 14px 18px; border-radius: 14px; border: 1px solid var(--line); }
+  .h2h summary { cursor: pointer; font-weight: 700; color: var(--gold-hi); }
+  .h2h__pick { display: flex; align-items: center; gap: 10px; margin: 14px 0; font-size: 14px; color: var(--muted); }
+  .h2h__pick select { flex: 1; max-width: 360px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--ink-2, #141416); color: var(--paper); font: inherit; }
+  .h2h__out :global(.h2h__score) { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+  .h2h__out :global(.h2h__side) { display: grid; gap: 2px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); text-align: center; font-size: 14px; color: var(--muted); }
+  .h2h__out :global(.h2h__side strong) { font-family: var(--font-display); font-size: 34px; font-weight: 900; color: var(--paper); }
+  .h2h__out :global(.h2h__side.is-win) { border-color: rgba(212, 166, 42, 0.6); background: rgba(212, 166, 42, 0.08); }
+  .h2h__out :global(.h2h__side.is-win strong) { color: var(--gold-hi); }
+  .h2h__out :global(.h2h__vs) { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .h2h__out :global(.h2h__sum), .h2h__out :global(.h2h__none) { margin: 12px 0 8px; font-size: 14px; color: var(--muted); }
+  .h2h__out :global(.h2h__rows) { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .h2h__out :global(.h2h__rows li) { display: flex; gap: 6px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .h2h__out :global(.h2h__r) { color: var(--muted); font-weight: 700; }
+  .h2h__out :global(.is-win) { color: var(--gold-hi); font-weight: 700; }
+  @media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+</style>

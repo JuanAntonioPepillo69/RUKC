@@ -11,6 +11,7 @@ import { cargarTemporada } from '../../lib/season/load';
 import { clasificacionRonda, mencionesRonda } from '../../lib/season/points';
 import { CATEGORIAS, type Ronda } from '../../lib/season/types';
 import { fechaLarga, urlRonda } from '../../lib/season/format';
+import { eventoRonda, organizacion } from '../../lib/season/jsonld';
 
 export async function getStaticPaths() {
   const t = await cargarTemporada();
@@ -32,6 +33,8 @@ const aviso = r.carrera === 'mitad'
 <Base
   title={`R${r.ronda} ${r.circuito}: resultados | Temporada 2 | RUKC`}
   description={`Resultados de la ronda ${r.ronda} de la Temporada 2 de RUKC en ${r.circuito}, ${fechaLarga(r.fecha)}: clasificación de Ligeros y Pesados, puntos y menciones.`}
+  image={`/og${urlRonda(r)}.png`}
+  jsonLd={{ '@context': 'https://schema.org', '@graph': [organizacion(), eventoRonda(t, r)] }}
 >
   <Header />
   <main class="round-page">
