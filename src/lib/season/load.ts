@@ -208,14 +208,21 @@ export function construirTemporada(tabs: Record<Pestana, Fila[]>, demo: boolean)
     if (!d || Number.isNaN(d)) return e.add('Pilotos', i, `dorsal no válido "${f.dorsal}"`);
     if (!f.nombre) e.add('Pilotos', i, `falta el nombre del dorsal ${d}`);
     if (!c) e.add('Pilotos', i, `categoría "${f.categoria}" no válida (Ligeros, Pesados o Ambas)`);
-    if (pilotos.some((p) => p.dorsal === d)) e.add('Pilotos', i, `el dorsal ${d} está repetido`);
+    // El mismo dorsal puede llevarlo un piloto de Ligeros y otro de Pesados; nada más (Art. 18 bis: no se mezclan)
+    const mismo = pilotos.filter((p) => p.dorsal === d);
+    if (mismo.length > 1 || (mismo.length === 1 && (c === 'Ambas' || mismo[0].categoria === 'Ambas' || mismo[0].categoria === c)))
+      e.add('Pilotos', i, `el dorsal ${d} está repetido (solo puede repetirse una vez: un piloto en Ligeros y otro en Pesados)`);
     pilotos.push({ dorsal: d, nombre: f.nombre, categoria: c ?? 'Ligeros' });
   });
 
   const resultados: Resultado[] = [];
   tabs.Resultados.forEach((f, i) => {
     const r = int(f.ronda), d = int(f.dorsal), pos = int(f.posicion), salida = int(f.salida);
-    const piloto = pilotos.find((p) => p.dorsal === d);
+    const conDorsal = pilotos.filter((p) => p.dorsal === d);
+    // Dorsal compartido (Ligeros y Pesados): la categoría de la fila dice de quién es el resultado
+    const catFila = f.categoria ? categoria(f.categoria) : null;
+    if (conDorsal.length > 1 && !catFila) return e.add('Resultados', i, `el dorsal ${d} lo llevan dos pilotos (Ligeros y Pesados): indica la categoría de este resultado`);
+    const piloto = conDorsal.length > 1 ? conDorsal.find((p) => p.categoria === catFila) : conDorsal[0];
     if (!r || !rondas.some((x) => x.ronda === r)) return e.add('Resultados', i, `la ronda "${f.ronda}" no está en la pestaña Rondas`);
     if (!d || !piloto) return e.add('Resultados', i, `el dorsal "${f.dorsal}" no está en la pestaña Pilotos`);
     if (Number.isNaN(pos) || (pos !== null && pos < 1)) e.add('Resultados', i, `posición no válida "${f.posicion}"`);
@@ -242,6 +249,19 @@ export function construirTemporada(tabs: Record<Pestana, Fila[]>, demo: boolean)
     if (new Set(pos).size !== pos.length) e.list.push(`Resultados: posiciones repetidas en la ronda ${r.ronda} (${c})`);
   }
 
+  // Sanciones y menciones solo traen el dorsal. Si lo llevan dos pilotos, se decide por la columna "categoria"
+  // (opcional en la hoja), por el título ("Pole Pesados") o, si solo uno de los dos corrió esa ronda, por él.
+  const categoriaDe = (d: number, f: Fila, r: number | null, titulo = ''): Categoria | null | undefined => {
+    const conDorsal = pilotos.filter((p) => p.dorsal === d);
+    if (conDorsal.length < 2) return null;
+    const t = clave(titulo).split('_');
+    const explicita = (f.categoria ? categoria(f.categoria) : null) ?? (t.includes('ligeros') ? 'Ligeros' : t.includes('pesados') ? 'Pesados' : null);
+    if (explicita) return explicita;
+    const corrieron = conDorsal.filter((p) => resultados.some((x) => x.ronda === r && x.dorsal === d && x.categoria === p.categoria));
+    return corrieron.length === 1 ? (corrieron[0].categoria as Categoria) : undefined;
+  };
+  const ambiguo = (d: number) => `el dorsal ${d} lo llevan dos pilotos (Ligeros y Pesados): añade una columna "categoria" con la del piloto`;
+
   const sanciones: Sancion[] = [];
   tabs.Sanciones.forEach((f, i) => {
     const d = int(f.dorsal), pp = int(f.pp), r = int(f.ronda);
@@ -249,7 +269,9 @@ export function construirTemporada(tabs: Record<Pestana, Fila[]>, demo: boolean)
     if (!d || !pilotos.some((p) => p.dorsal === d)) return e.add('Sanciones', i, `el dorsal "${f.dorsal}" no está en Pilotos`);
     if (pp === null || Number.isNaN(pp)) return e.add('Sanciones', i, `"pp" debe ser un número`);
     if (!fr) return e.add('Sanciones', i, 'falta la fecha o una ronda válida');
-    sanciones.push({ fecha: fr, ronda: r && !Number.isNaN(r) ? r : null, dorsal: d, pp, motivo: f.motivo ?? '' });
+    const cat = categoriaDe(d, f, r);
+    if (cat === undefined) return e.add('Sanciones', i, ambiguo(d));
+    sanciones.push({ fecha: fr, ronda: r && !Number.isNaN(r) ? r : null, dorsal: d, categoria: cat, pp, motivo: f.motivo ?? '' });
   });
 
   const menciones: Mencion[] = [];
@@ -258,7 +280,9 @@ export function construirTemporada(tabs: Record<Pestana, Fila[]>, demo: boolean)
     if (!r || !rondas.some((x) => x.ronda === r)) return e.add('Menciones', i, `la ronda "${f.ronda}" no está en Rondas`);
     if (!f.titulo) return e.add('Menciones', i, 'falta el título');
     if (d !== null && (Number.isNaN(d) || !pilotos.some((p) => p.dorsal === d))) return e.add('Menciones', i, `el dorsal "${f.dorsal}" no está en Pilotos`);
-    menciones.push({ ronda: r, titulo: f.titulo, dorsal: d, texto: f.texto ?? '' });
+    const cat = d !== null ? categoriaDe(d, f, r, f.titulo) : null;
+    if (cat === undefined) return e.add('Menciones', i, ambiguo(d!));
+    menciones.push({ ronda: r, titulo: f.titulo, dorsal: d, categoria: cat, texto: f.texto ?? '' });
   });
 
   // Pestaña Media: la escribe el botón Publicar web leyendo la carpeta de Drive de cada ronda

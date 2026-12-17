@@ -22,7 +22,7 @@ const puntuables = rondasPuntuables(t);
 const tablas = CATEGORIAS.map((c) => ({ categoria: c, ...campeonato(t, c), evo: evolucion(t, c) }));
 const pp = pasaporte(t);
 const records = recordsCircuito(t);
-const conFicha = new Set(fichasPilotos(t).map((f) => f.dorsal));
+const conFicha = new Set(fichasPilotos(t).map(urlPiloto));
 const ultimas = [...disputadas].reverse();
 const nMedia = (r: { ronda: number; videos: unknown[] }) => t.media.filter((m) => m.ronda === r.ronda).length + r.videos.length;
 const ganadores = (ronda: number) => CATEGORIAS.map((c) => ({ c, f: clasificacionRonda(t, ronda, c).find((x) => x.pos === 1) }));
@@ -148,7 +148,7 @@ const proxima = t.rondas.find((r) => r.fecha >= hoy && r.estado !== 'cancelada')
             <li class="record">
               <p class="record__place">{x.circuito}</p>
               <p class="record__time tnum">{x.tiempo}</p>
-              <p class="record__who">{conFicha.has(x.dorsal) ? <a href={urlPiloto(x)}>#{x.dorsal} {x.nombre}</a> : <strong>#{x.dorsal} {x.nombre}</strong>} · R{x.ronda} · {x.categoria}</p>
+              <p class="record__who">{conFicha.has(urlPiloto(x)) ? <a href={urlPiloto(x)}>#{x.dorsal} {x.nombre}</a> : <strong>#{x.dorsal} {x.nombre}</strong>} · R{x.ronda} · {x.categoria}</p>
             </li>
           ))}
         </ul>

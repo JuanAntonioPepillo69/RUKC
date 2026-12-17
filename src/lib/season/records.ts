@@ -21,7 +21,7 @@ export function recordsCircuito(t: Temporada): RecordVuelta[] {
     if (ms === null || !r || r.estado !== 'disputada' || x.dsq) continue;
     const actual = mejores.get(r.circuito);
     if (!actual || ms < actual.ms || (ms === actual.ms && r.ronda < actual.ronda)) {
-      mejores.set(r.circuito, { circuito: r.circuito, tiempo: x.mejorVuelta.trim(), ms, dorsal: x.dorsal, nombre: nombreDe(t, x.dorsal), ronda: r.ronda, categoria: x.categoria });
+      mejores.set(r.circuito, { circuito: r.circuito, tiempo: x.mejorVuelta.trim(), ms, dorsal: x.dorsal, nombre: nombreDe(t, x.dorsal, x.categoria), ronda: r.ronda, categoria: x.categoria });
     }
   }
   return [...mejores.values()].sort((a, b) => a.ronda - b.ronda);

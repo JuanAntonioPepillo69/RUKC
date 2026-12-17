@@ -1,6 +1,6 @@
 // Cálculo de puntos y clasificaciones según el reglamento deportivo v1.1 (Título VIII).
 // Funciones puras: reciben la temporada leída de la hoja y devuelven tablas listas para pintar.
-import type { Categoria, Resultado, Ronda, Temporada } from './types.ts';
+import type { Categoria, Piloto, Resultado, Ronda, Temporada } from './types.ts';
 
 /** Art. 46: escala del 1.º al 15.º; del 16.º en adelante, 1 punto por finalizar. Solo puntúa quien finaliza (Art. 46 bis b). */
 export const PUNTOS_POSICION = [25, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
@@ -45,14 +45,20 @@ export interface FilaCampeonato {
 
 const redondeo = (n: number) => Math.round(n * 100) / 100;
 
-export const nombreDe = (t: Temporada, dorsal: number) =>
-  t.pilotos.find((p) => p.dorsal === dorsal)?.nombre ?? `Dorsal ${dorsal}`;
+/** Piloto de un dorsal. El mismo dorsal puede llevarlo un piloto de Ligeros y otro de Pesados: ahí decide la categoría. */
+export const pilotoDe = (t: Temporada, dorsal: number, categoria?: Categoria | null): Piloto | undefined => {
+  const con = t.pilotos.filter((p) => p.dorsal === dorsal);
+  return (categoria ? con.find((p) => p.categoria === categoria || p.categoria === 'Ambas') : undefined) ?? con[0];
+};
+
+export const nombreDe = (t: Temporada, dorsal: number, categoria?: Categoria | null) =>
+  pilotoDe(t, dorsal, categoria)?.nombre ?? `Dorsal ${dorsal}`;
 
 export interface SancionRonda { dorsal: number; nombre: string; pp: number; motivo: string }
 
 /** Sanciones de una ronda en el orden de la hoja (una fila por infracción), con el nombre del piloto. */
 export const sancionesRonda = (t: Temporada, ronda: number): SancionRonda[] =>
-  t.sanciones.filter((s) => s.ronda === ronda).map((s) => ({ dorsal: s.dorsal, nombre: nombreDe(t, s.dorsal), pp: s.pp, motivo: s.motivo }));
+  t.sanciones.filter((s) => s.ronda === ronda).map((s) => ({ dorsal: s.dorsal, nombre: nombreDe(t, s.dorsal, s.categoria), pp: s.pp, motivo: s.motivo }));
 
 /** Rondas que reparten puntos: disputadas y cuya final no fue nula. */
 export const rondasPuntuables = (t: Temporada): Ronda[] =>
@@ -85,7 +91,7 @@ export function clasificacionRonda(t: Temporada, ronda: number, categoria: Categ
     };
     return {
       dorsal: x.dorsal,
-      nombre: nombreDe(t, x.dorsal),
+      nombre: nombreDe(t, x.dorsal, categoria),
       pos,
       salida: x.salida,
       finaliza: x.finaliza,
@@ -134,7 +140,7 @@ export function campeonato(t: Temporada, categoria: Categoria): { rondas: Ronda[
     }
     const neto = redondeo(bruto - (descartada !== null ? pts[descartada] ?? 0 : 0));
     return {
-      pos: 0, dorsal, nombre: nombreDe(t, dorsal), porRonda: pts, bruto, neto, descartada,
+      pos: 0, dorsal, nombre: nombreDe(t, dorsal, categoria), porRonda: pts, bruto, neto, descartada,
       victorias: celdas.filter((c) => c?.pos === 1).length,
       poles: celdas.filter((c) => (c?.bonus.pole ?? 0) > 0).length,
       vueltasRapidas: celdas.filter((c) => (c?.bonus.vueltaRapida ?? 0) > 0).length,
@@ -176,11 +182,18 @@ export function campeonato(t: Temporada, categoria: Categoria): { rondas: Ronda[
 /** Saldo de puntos de penalización de los últimos 12 meses (Art. 45). */
 export function pasaporte(t: Temporada, hoy = new Date()) {
   const desde = new Date(hoy.getTime() - PP_DIAS * 86400000).toISOString().slice(0, 10);
-  const saldo = new Map<number, number>();
-  for (const s of t.sanciones) if (s.fecha >= desde && s.fecha <= hoy.toISOString().slice(0, 10)) saldo.set(s.dorsal, (saldo.get(s.dorsal) ?? 0) + s.pp);
-  return [...saldo.entries()]
-    .filter(([, pp]) => pp > 0)
-    .map(([dorsal, pp]) => ({ dorsal, nombre: nombreDe(t, dorsal), pp, alcanzaLimite: pp >= PP_LIMITE }))
+  // Por piloto, no por dorsal: un dorsal compartido (Ligeros y Pesados) son dos pasaportes
+  const saldo = new Map<string, { dorsal: number; nombre: string; pp: number }>();
+  for (const s of t.sanciones) {
+    if (s.fecha < desde || s.fecha > hoy.toISOString().slice(0, 10)) continue;
+    const nombre = nombreDe(t, s.dorsal, s.categoria), k = `${s.dorsal}|${nombre}`;
+    const x = saldo.get(k) ?? { dorsal: s.dorsal, nombre, pp: 0 };
+    x.pp += s.pp;
+    saldo.set(k, x);
+  }
+  return [...saldo.values()]
+    .filter((x) => x.pp > 0)
+    .map((x) => ({ ...x, alcanzaLimite: x.pp >= PP_LIMITE }))
     .sort((a, b) => b.pp - a.pp || a.dorsal - b.dorsal);
 }
 
@@ -193,11 +206,11 @@ const TIPOS_AUTO: [RegExp, string][] = [
 const normaliza = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /** La mención automática que una de la hoja repite (mismo tipo, mismo dorsal y, si lo dice, misma categoría). */
-function automaticaRepetida(auto: MencionRonda[], titulo: string, dorsal: number): MencionRonda | undefined {
+function automaticaRepetida(auto: MencionRonda[], titulo: string, dorsal: number, categoria: Categoria | null): MencionRonda | undefined {
   const t = normaliza(titulo);
   const tipo = TIPOS_AUTO.find(([re]) => re.test(t))?.[1];
   if (!tipo) return undefined;
-  const cat: Categoria | null = /\bligeros\b/.test(t) ? 'Ligeros' : /\bpesados\b/.test(t) ? 'Pesados' : null;
+  const cat: Categoria | null = /\bligeros\b/.test(t) ? 'Ligeros' : /\bpesados\b/.test(t) ? 'Pesados' : categoria;
   return auto.find((a) => a.auto && a.titulo === tipo && (!cat || a.categoria === cat) && a.pilotos.some((p) => p.dorsal === dorsal));
 }
 
@@ -220,9 +233,9 @@ export function mencionesRonda(t: Temporada, ronda: number): MencionRonda[] {
   for (const m of t.menciones.filter((x) => x.ronda === ronda)) {
     // Si la hoja repite una mención automática (mismo tipo y dorsal), no se pinta dos veces:
     // se queda la automática y, si la hoja trae texto (p. ej. el tiempo de la vuelta), se usa ese texto.
-    const repetida = m.dorsal !== null ? automaticaRepetida(out, m.titulo, m.dorsal) : undefined;
+    const repetida = m.dorsal !== null ? automaticaRepetida(out, m.titulo, m.dorsal, m.categoria) : undefined;
     if (repetida) { if (m.texto) repetida.texto = m.texto; continue; }
-    out.push({ titulo: m.titulo, categoria: null, pilotos: m.dorsal !== null ? [{ dorsal: m.dorsal, nombre: nombreDe(t, m.dorsal) }] : [], texto: m.texto, auto: false });
+    out.push({ titulo: m.titulo, categoria: null, pilotos: m.dorsal !== null ? [{ dorsal: m.dorsal, nombre: nombreDe(t, m.dorsal, m.categoria) }] : [], texto: m.texto, auto: false });
   }
   return out;
 }
