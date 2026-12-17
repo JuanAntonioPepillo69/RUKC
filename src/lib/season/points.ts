@@ -48,6 +48,12 @@ const redondeo = (n: number) => Math.round(n * 100) / 100;
 export const nombreDe = (t: Temporada, dorsal: number) =>
   t.pilotos.find((p) => p.dorsal === dorsal)?.nombre ?? `Dorsal ${dorsal}`;
 
+export interface SancionRonda { dorsal: number; nombre: string; pp: number; motivo: string }
+
+/** Sanciones de una ronda en el orden de la hoja (una fila por infracción), con el nombre del piloto. */
+export const sancionesRonda = (t: Temporada, ronda: number): SancionRonda[] =>
+  t.sanciones.filter((s) => s.ronda === ronda).map((s) => ({ dorsal: s.dorsal, nombre: nombreDe(t, s.dorsal), pp: s.pp, motivo: s.motivo }));
+
 /** Rondas que reparten puntos: disputadas y cuya final no fue nula. */
 export const rondasPuntuables = (t: Temporada): Ronda[] =>
   t.rondas.filter((r) => r.estado === 'disputada' && r.carrera !== 'nula').sort((a, b) => a.ronda - b.ronda);

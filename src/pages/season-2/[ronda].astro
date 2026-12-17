@@ -6,9 +6,10 @@ import Footer from '../../components/Footer.astro';
 import DemoBanner from '../../components/season/DemoBanner.astro';
 import RoundTable from '../../components/season/RoundTable.astro';
 import Mentions from '../../components/season/Mentions.astro';
+import Sanctions from '../../components/season/Sanctions.astro';
 import Gallery from '../../components/season/Gallery.astro';
 import { cargarTemporada } from '../../lib/season/load';
-import { clasificacionRonda, mencionesRonda } from '../../lib/season/points';
+import { clasificacionRonda, mencionesRonda, sancionesRonda } from '../../lib/season/points';
 import { CATEGORIAS, type Ronda } from '../../lib/season/types';
 import { fechaLarga, urlRonda } from '../../lib/season/format';
 import { eventoRonda, organizacion } from '../../lib/season/jsonld';
@@ -26,6 +27,7 @@ const disputadas = t.rondas.filter((x) => x.estado === 'disputada');
 const idx = disputadas.indexOf(r);
 const prev = disputadas[idx - 1], next = disputadas[idx + 1];
 const menciones = mencionesRonda(t, r.ronda);
+const sanciones = sancionesRonda(t, r.ronda);
 const aviso = r.carrera === 'mitad'
   ? 'La final se detuvo con bandera roja entre el 25 % y el 75 %: mitad de puntos y sin vuelta rápida ni constancia (Art. 31 quater).'
   : r.carrera === 'nula' ? 'Carrera nula: esta ronda no reparte puntos (Art. 31 quater).' : '';
@@ -58,6 +60,13 @@ const aviso = r.carrera === 'mitad'
       <section class="wrap block" aria-labelledby="h-men">
         <h2 class="block__title" id="h-men">Menciones</h2>
         <Mentions menciones={menciones} />
+      </section>
+    )}
+
+    {sanciones.length > 0 && (
+      <section class="wrap block" aria-labelledby="h-san">
+        <h2 class="block__title" id="h-san">Sanciones</h2>
+        <Sanctions sanciones={sanciones} />
       </section>
     )}
 
