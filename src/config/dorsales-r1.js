@@ -26,11 +26,21 @@ export const DORSALES_R2 = {
   79: null /* DYGY */, 82: null /* MINIDRIVER */, 83: null /* MCQUEEN_01 */, 96: null /* FRAY */, 97: null /* ADRIANOVII */,
 };
 
-const RESERVADOS = { ...DORSALES_R1, ...DORSALES_R2 };
+// R3 (Kart&Fun Málaga). Al azar entre los libres, comprobados contra todas las fichas de T2, la hoja y las reservas anteriores:
+// - quien corrió la R3 sin dorsal (los "KART N" son pilotos sin identificar: null);
+// - las cinco fichas cuyo dorsal ya había corrido la R2 con otra persona (6, 43, 65, 74 y 96): mantiene el número quien
+//   corrió primero con él y a estas personas se les da uno nuevo, reservado aquí a su nombre.
+export const DORSALES_R3 = {
+  907: 'Victor Liedbeck', 145: 'Rodrigo Méndez',
+  847: null /* KART 21, Ligeros */, 863: null /* KART 4, Pesados */, 643: null /* KART 8, Pesados */, 970: null /* KART 7, Pesados */,
+  52: 'Laura Bejar Gil', 71: 'Adolfo Meca', 61: 'Carlos Calatayud', 53: 'Maria Esther Valle Casado', 404: 'Samuel Wainwright',
+};
+
+const RESERVADOS = { ...DORSALES_R1, ...DORSALES_R2, ...DORSALES_R3 };
 
 /** Reserva de un dorsal: ronda en la que se asignó y nombre de su piloto (null si aún no se sabe quién es), o undefined. */
 export const reservaDe = (dorsal) =>
-  dorsal in RESERVADOS ? { ronda: dorsal in DORSALES_R1 ? 1 : 2, nombre: RESERVADOS[dorsal] } : undefined;
+  dorsal in RESERVADOS ? { ronda: dorsal in DORSALES_R1 ? 1 : dorsal in DORSALES_R2 ? 2 : 3, nombre: RESERVADOS[dorsal] } : undefined;
 
 const palabras = (s) => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
 
