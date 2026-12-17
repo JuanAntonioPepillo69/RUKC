@@ -1,0 +1,49 @@
+---
+// Sanciones de una ronda: una fila por infracción, con su motivo (artículo y pena) y los PP que suma al pasaporte.
+import type { SancionRonda } from '../../lib/season/points';
+import { urlPiloto } from '../../lib/season/piloto';
+interface Props { sanciones: SancionRonda[] }
+const { sanciones } = Astro.props;
+---
+{sanciones.length > 0 && (
+  <div class="sanctions">
+    <table class="sanctions__table">
+      <caption class="sr-only">Sanciones de la ronda</caption>
+      <thead>
+        <tr><th scope="col">Piloto</th><th scope="col">Infracción y sanción</th><th scope="col" class="num">PP</th></tr>
+      </thead>
+      <tbody>
+        {sanciones.map((s) => (
+          <tr>
+            <td class="who"><a href={urlPiloto(s)}><span class="dorsal">#{s.dorsal}</span> {s.nombre}</a></td>
+            <td class="why">{s.motivo}</td>
+            <td class="num">{s.pp}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="note">Los recargos de tiempo ya están aplicados en la clasificación. Los PP se suman al <a href="/season-2#penalizaciones">pasaporte de puntos de penalización</a> (Art. 45).</p>
+  </div>
+)}
+
+<style>
+  .sanctions { display: grid; gap: 12px; }
+  .sanctions__table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .sanctions__table th { text-align: left; font-family: var(--font-display); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); padding: 0 12px 10px; border-bottom: 1px solid var(--line); }
+  .sanctions__table td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .who { white-space: nowrap; font-weight: 700; }
+  .who a { color: var(--paper); text-decoration: none; }
+  .who a:hover { color: var(--gold-hi); }
+  .dorsal { color: var(--muted); font-weight: 600; }
+  .why { color: var(--muted); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; width: 3.5em; }
+  .note { margin: 0; font-size: 13px; color: var(--muted); }
+  .note a { color: var(--gold-hi); }
+  @media (max-width: 640px) {
+    .sanctions__table thead { display: none; }
+    .sanctions__table tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .sanctions__table td { padding: 0; border: 0; }
+    .why { grid-column: 1 / -1; grid-row: 2; }
+    .who { white-space: normal; }
+  }
+</style>

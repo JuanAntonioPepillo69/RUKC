@@ -156,3 +156,19 @@ test('la tabla del Art. 46 de /reglamento coincide con el cálculo de la web', a
   ];
   assert.deepEqual(celdas, esperado);
 });
+
+test('sanciones de una ronda: solo las de esa ronda, en orden y con el nombre del piloto', async () => {
+  const { sancionesRonda } = await import('../src/lib/season/points.ts');
+  const t = {
+    pilotos: [{ dorsal: 38, nombre: 'Juan Amador', categoria: 'Ligeros' }],
+    sanciones: [
+      { fecha: '2026-12-12', ronda: 3, dorsal: 38, pp: 2, motivo: 'No deja espacio (Art. 34): +5 s.' },
+      { fecha: '2026-11-22', ronda: 2, dorsal: 38, pp: 0, motivo: 'otra ronda' },
+      { fecha: '2026-12-12', ronda: 3, dorsal: 99, pp: 0, motivo: 'Contacto leve (Art. 36a): +5 s.' },
+    ],
+  } as any;
+  const s = sancionesRonda(t, 3);
+  assert.equal(s.length, 2);
+  assert.deepEqual(s[0], { dorsal: 38, nombre: 'Juan Amador', pp: 2, motivo: 'No deja espacio (Art. 34): +5 s.' });
+  assert.equal(s[1].nombre, 'Dorsal 99');
+});
