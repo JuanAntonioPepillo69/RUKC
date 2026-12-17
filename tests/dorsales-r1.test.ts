@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 // @ts-expect-error: módulo JavaScript sin tipos
-import { DORSALES_R1, DORSALES_R2, dorsalesBloqueados, esSuPiloto, reservaDe } from '../src/config/dorsales-r1.js';
+import { DORSALES_R1, DORSALES_R2, DORSALES_R3, dorsalesBloqueados, esSuPiloto, reservaDe } from '../src/config/dorsales-r1.js';
 
 test('dorsales de la R1: el piloto se reconoce sin acentos ni mayúsculas y con apellidos de más', () => {
   assert.ok(esSuPiloto('Moises', 'Moisés Sepúlveda Merchán'));
@@ -18,9 +18,9 @@ test('dorsales de la R1: otra persona no pasa aunque comparta nombre o apellido'
 test('dorsales reservados: se bloquean los 35 de la R1 y los 27 de la R2 salvo el propio', () => {
   assert.equal(Object.keys(DORSALES_R1).length, 35);
   assert.equal(Object.keys(DORSALES_R2).length, 27);
-  assert.equal(dorsalesBloqueados('Persona Nueva').length, 62);
+  assert.equal(dorsalesBloqueados('Persona Nueva').length, 62 + Object.keys(DORSALES_R3).length);
   const moises = dorsalesBloqueados('Moises Sepúlveda Merchán');
-  assert.equal(moises.length, 61);
+  assert.equal(moises.length, 61 + Object.keys(DORSALES_R3).length);
   assert.ok(!moises.includes(18));
   assert.ok(moises.includes(7));
 });
@@ -45,4 +45,13 @@ test('dorsales de la R2: el piloto con nombre puede coger el suyo; los apodos qu
   assert.deepEqual(reservaDe(96), { ronda: 2, nombre: null });
   assert.deepEqual(reservaDe(38), { ronda: 1, nombre: 'Juan Amador' });
   assert.equal(reservaDe(2), undefined);
+});
+
+test('dorsales de la R3: no pisan los de la R1 ni la R2, y cada nombre puede coger el suyo', () => {
+  for (const d of Object.keys(DORSALES_R3)) assert.ok(!(d in DORSALES_R1) && !(d in DORSALES_R2), `el ${d} ya estaba reservado`);
+  assert.ok(!dorsalesBloqueados('Maria Esther Valle Casado').includes(53));
+  assert.ok(dorsalesBloqueados('Maria Esther Valle Casado').includes(74)); // el 74 sigue siendo de JOSE1002 (R2)
+  assert.ok(!dorsalesBloqueados('Carlos Calatayud').includes(61));
+  assert.ok(dorsalesBloqueados('Victor Liedbeck').includes(847)); // KART 21: bloqueado para todos
+  assert.deepEqual(reservaDe(907), { ronda: 3, nombre: 'Victor Liedbeck' });
 });
