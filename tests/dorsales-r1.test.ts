@@ -38,20 +38,25 @@ test('dorsales de la R2: no pisan ninguno de la R1', () => {
 test('dorsales de la R2: el piloto con nombre puede coger el suyo; los apodos quedan bloqueados para todos', () => {
   assert.ok(!dorsalesBloqueados('Vito Crescimanno').includes(63));
   assert.ok(dorsalesBloqueados('Luis Iglesias').includes(63));
-  assert.ok(!dorsalesBloqueados('Rebeca Quirós Sánchez').includes(65));
+  assert.ok(!dorsalesBloqueados('Rebeca Quirós Sánchez').includes(552));
   // MATHEIS (76) puede ser Franz o Pablo: hasta saberlo no lo coge ninguno
   assert.ok(dorsalesBloqueados('Franz Matheis').includes(76));
   assert.ok(dorsalesBloqueados('Pablo Matheis').includes(76));
-  assert.deepEqual(reservaDe(96), { ronda: 2, nombre: null });
+  assert.equal(reservaDe(96), undefined); // vuelve a ser de la ficha de Samuel Wainwright
+  assert.deepEqual(reservaDe(248), { ronda: 2, nombre: null }); // FRAY
   assert.deepEqual(reservaDe(38), { ronda: 1, nombre: 'Juan Amador' });
   assert.equal(reservaDe(2), undefined);
 });
 
 test('dorsales de la R3: no pisan los de la R1 ni la R2, y cada nombre puede coger el suyo', () => {
   for (const d of Object.keys(DORSALES_R3)) assert.ok(!(d in DORSALES_R1) && !(d in DORSALES_R2), `el ${d} ya estaba reservado`);
-  assert.ok(!dorsalesBloqueados('Maria Esther Valle Casado').includes(53));
-  assert.ok(dorsalesBloqueados('Maria Esther Valle Casado').includes(74)); // el 74 sigue siendo de JOSE1002 (R2)
-  assert.ok(!dorsalesBloqueados('Carlos Calatayud').includes(61));
+  // Se queda el dorsal quien lo eligió antes: 6, 43, 65, 74 y 96 vuelven a ser de sus fichas y no están reservados
+  for (const d of [6, 43, 65, 74, 96]) assert.equal(reservaDe(d), undefined, `el ${d} no debe estar reservado`);
+  assert.ok(!dorsalesBloqueados('Maria Esther Valle Casado').includes(74));
+  assert.ok(dorsalesBloqueados('Persona Nueva').includes(761)); // JOSE1002: bloqueado para todos
+  assert.ok(!dorsalesBloqueados('Alejandro Farfán').includes(90));
+  assert.ok(dorsalesBloqueados('Antonio Vargas Partida').includes(90));
+  assert.ok(!dorsalesBloqueados('Antonio Vargas Partida').includes(548));
   assert.ok(dorsalesBloqueados('Victor Liedbeck').includes(847)); // KART 21: bloqueado para todos
   assert.deepEqual(reservaDe(907), { ronda: 3, nombre: 'Victor Liedbeck' });
 });

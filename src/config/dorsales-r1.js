@@ -17,23 +17,23 @@ export const DORSALES_R1 = {
 // Dorsales asignados al azar en la R2 (Campillos) a quien corrió sin dorsal (exportaciones/R2-campillos). También quedan
 // reservados toda la temporada. null = apodo de cronometraje sin identificar: bloqueado para todos hasta que se sepa quién
 // es; entonces se pone aquí su nombre y en la hoja el nombre de verdad.
+// Regla de la organización (17/12): se queda el dorsal quien lo eligió antes. El sorteo de la R2 (29/11) había repetido
+// números que ya estaban en fichas anteriores (6, 43, 65, 74, 90 y 96); esas fichas los conservan y los pilotos de la R2
+// pasan a 355, 552, 548, 761 y 248. Farfán ya tenía el 90 en su ficha desde el 22/11.
 export const DORSALES_R2 = {
-  6: 'Guille Larios', 43: 'Alejandro Farfán', 63: 'Vito Crescimanno', 65: 'Rebeca Quiros', 70: 'Ivan Navarro Ulloa',
-  84: 'Julio Benítez', 90: 'Antonio Vargas Partida', 92: 'Luis Iglesias',
+  355: 'Guille Larios', 90: 'Alejandro Farfán', 63: 'Vito Crescimanno', 552: 'Rebeca Quiros', 70: 'Ivan Navarro Ulloa',
+  84: 'Julio Benítez', 548: 'Antonio Vargas Partida', 92: 'Luis Iglesias',
   55: null /* HELIOT */, 56: null /* MITSUOKE */, 57: null /* CONEJOOO */, 58: null /* PORTA */, 59: null /* MIGUEL 67 */,
   60: null /* sin identificar, 33.º de Pesados */, 64: null /* PACO 82 */, 67: null /* MYSTR LA CH */, 68: null /* MELLI25 */,
-  74: null /* JOSE1002 */, 75: null /* MANFLUSCHA */, 76: null /* MATHEIS */, 77: null /* FERRET */, 78: null /* MARQUESITO */,
-  79: null /* DYGY */, 82: null /* MINIDRIVER */, 83: null /* MCQUEEN_01 */, 96: null /* FRAY */, 97: null /* ADRIANOVII */,
+  761: null /* JOSE1002 */, 75: null /* MANFLUSCHA */, 76: null /* MATHEIS */, 77: null /* FERRET */, 78: null /* MARQUESITO */,
+  79: null /* DYGY */, 82: null /* MINIDRIVER */, 83: null /* MCQUEEN_01 */, 248: null /* FRAY */, 97: null /* ADRIANOVII */,
 };
 
-// R3 (Kart&Fun Málaga). Al azar entre los libres, comprobados contra todas las fichas de T2, la hoja y las reservas anteriores:
-// - quien corrió la R3 sin dorsal (los "KART N" son pilotos sin identificar: null);
-// - las cinco fichas cuyo dorsal ya había corrido la R2 con otra persona (6, 43, 65, 74 y 96): mantiene el número quien
-//   corrió primero con él y a estas personas se les da uno nuevo, reservado aquí a su nombre.
+// R3 (Kart&Fun Málaga): quien corrió sin dorsal, al azar entre los libres (comprobados contra todas las fichas de T2, la hoja
+// y las reservas). Los "KART N" son pilotos sin identificar: null.
 export const DORSALES_R3 = {
   907: 'Victor Liedbeck', 145: 'Rodrigo Méndez',
   847: null /* KART 21, Ligeros */, 863: null /* KART 4, Pesados */, 643: null /* KART 8, Pesados */, 970: null /* KART 7, Pesados */,
-  52: 'Laura Bejar Gil', 71: 'Adolfo Meca', 61: 'Carlos Calatayud', 53: 'Maria Esther Valle Casado', 404: 'Samuel Wainwright',
 };
 
 const RESERVADOS = { ...DORSALES_R1, ...DORSALES_R2, ...DORSALES_R3 };
