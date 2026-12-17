@@ -2,7 +2,7 @@
 // Solo usa lo que ya es público en la clasificación (dorsal, nombre público, resultados y tiempos).
 import type { Categoria, Ronda, Temporada } from './types.ts';
 import { CATEGORIAS } from './types.ts';
-import { campeonato, clasificacionRonda, rondasPuntuables, type FilaRonda } from './points.ts';
+import { campeonato, clasificacionRonda, pilotoDe, rondasPuntuables, type FilaRonda } from './points.ts';
 import { slug } from './format.ts';
 
 export const esProvisional = (nombre: string) => /\(provisional\)/i.test(nombre);
@@ -38,6 +38,8 @@ export interface TemporadaCategoria {
 
 export interface FichaPiloto {
   dorsal: number;
+  /** Categoría del piloto en la hoja: distingue a los dos pilotos de un dorsal compartido. */
+  categoriaPiloto: Categoria | 'Ambas';
   nombre: string;
   provisional: boolean;
   categorias: TemporadaCategoria[];
@@ -46,14 +48,17 @@ export interface FichaPiloto {
 
 const redondeo = (n: number) => Math.round(n * 100) / 100;
 
-/** Ficha de un piloto, o null si aún no ha corrido ninguna ronda puntuable. */
-export function fichaPiloto(t: Temporada, dorsal: number): FichaPiloto | null {
-  const piloto = t.pilotos.find((p) => p.dorsal === dorsal);
+/** Ficha de un piloto, o null si aún no ha corrido ninguna ronda puntuable. Con un dorsal compartido, la categoría dice cuál. */
+export function fichaPiloto(t: Temporada, dorsal: number, categoria?: Categoria | 'Ambas' | null): FichaPiloto | null {
+  const piloto = pilotoDe(t, dorsal, categoria === 'Ambas' ? null : categoria);
   if (!piloto) return null;
+  // Si el dorsal lo lleva también un piloto de la otra categoría, esta ficha solo mira la suya
+  const compartido = t.pilotos.filter((p) => p.dorsal === dorsal).length > 1;
   const rondas = rondasPuntuables(t);
   const categorias: TemporadaCategoria[] = [];
   const corridas = new Set<number>();
   for (const categoria of CATEGORIAS) {
+    if (compartido && piloto.categoria !== categoria) continue;
     const camp = campeonato(t, categoria);
     const idx = camp.filas.findIndex((f) => f.dorsal === dorsal);
     if (idx < 0) continue;
@@ -83,12 +88,13 @@ export function fichaPiloto(t: Temporada, dorsal: number): FichaPiloto | null {
     });
   }
   if (!categorias.length) return null;
-  return { dorsal, nombre: nombreLimpio(piloto.nombre), provisional: esProvisional(piloto.nombre), categorias, rondasCorridas: corridas.size };
+  return { dorsal, categoriaPiloto: piloto.categoria, nombre: nombreLimpio(piloto.nombre), provisional: esProvisional(piloto.nombre), categorias, rondasCorridas: corridas.size };
 }
 
 /** Todas las fichas con al menos una ronda corrida, por dorsal. */
 export const fichasPilotos = (t: Temporada): FichaPiloto[] =>
-  t.pilotos.map((p) => fichaPiloto(t, p.dorsal)).filter((f): f is FichaPiloto => f !== null).sort((a, b) => a.dorsal - b.dorsal);
+  t.pilotos.map((p) => fichaPiloto(t, p.dorsal, p.categoria)).filter((f): f is FichaPiloto => f !== null)
+    .sort((a, b) => a.dorsal - b.dorsal || a.categoriaPiloto.localeCompare(b.categoriaPiloto));
 
 /** "1.º", "2.º"... */
 export const ordinal = (n: number) => `${n}.º`;

@@ -34,6 +34,7 @@ export interface Media {
 }
 
 export interface Piloto {
+  /** Un dorsal puede repetirse una sola vez: un piloto en Ligeros y otro en Pesados (nunca con 'Ambas'). */
   dorsal: number;
   nombre: string;
   /** 'Ambas' = compite en Ligeros y en Pesados; puntúa por separado en cada una. */
@@ -63,6 +64,8 @@ export interface Sancion {
   fecha: string;
   ronda: number | null;
   dorsal: number;
+  /** Solo si el dorsal lo llevan dos pilotos (uno en cada categoría): la del sancionado. */
+  categoria: Categoria | null;
   pp: number;
   motivo: string;
 }
@@ -71,6 +74,8 @@ export interface Mencion {
   ronda: number;
   titulo: string;
   dorsal: number | null;
+  /** Solo si el dorsal lo llevan dos pilotos (uno en cada categoría): la del mencionado. */
+  categoria: Categoria | null;
   texto: string;
 }
 

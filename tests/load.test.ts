@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { carpetaDrive, construirTemporada, leerLibro, parseCsv, youtube } from '../src/lib/season/load.ts';
 import { campeonato } from '../src/lib/season/points.ts';
+import { fichasPilotos, urlPiloto } from '../src/lib/season/piloto.ts';
 import fs from 'node:fs';
 
 const tab = (name: string) => {
@@ -95,3 +96,41 @@ test('calendario: fecha y circuito salen de la base de datos; si no coinciden co
     /R2: fecha 2026-11-22 en la hoja y 2026-11-28 en la base de datos/);
   assert.throws(() => cotejarCalendario(t, bd.filter((b) => b.numero !== 8)), /R8 está en la hoja pero no en la base de datos/);
 });
+
+test('el mismo dorsal en Ligeros y en Pesados son dos pilotos distintos, cada uno con sus resultados y su ficha', () => {
+  const tabs = demoTabs();
+  tabs.Pilotos.push({ dorsal: '613', nombre: 'Ligero Trece', categoria: 'Ligeros' });
+  tabs.Pilotos.push({ dorsal: '613', nombre: 'Pesado Trece', categoria: 'Pesados' });
+  tabs.Resultados.push({ ronda: '1', categoria: 'Ligeros', dorsal: '613', posicion: '30' });
+  tabs.Resultados.push({ ronda: '1', categoria: 'Pesados', dorsal: '613', posicion: '30', pole: '' });
+  tabs.Menciones.push({ ronda: '1', titulo: 'Remontada Pesados', dorsal: '613', texto: '' });
+  tabs.Sanciones.push({ fecha: '', ronda: '1', dorsal: '613', categoria: 'Ligeros', pp: '2', motivo: 'x' });
+  const t = construirTemporada(tabs, true);
+  assert.equal(campeonato(t, 'Ligeros').filas.find((f) => f.dorsal === 613)!.nombre, 'Ligero Trece');
+  assert.equal(campeonato(t, 'Pesados').filas.find((f) => f.dorsal === 613)!.nombre, 'Pesado Trece');
+  assert.equal(t.menciones.at(-1)!.categoria, 'Pesados');
+  assert.equal(t.sanciones.at(-1)!.categoria, 'Ligeros');
+  const fichas = fichasPilotos(t).filter((f) => f.dorsal === 613);
+  assert.deepEqual(fichas.map((f) => [f.nombre, f.categorias.map((c) => c.categoria)]), [['Ligero Trece', ['Ligeros']], ['Pesado Trece', ['Pesados']]]);
+  assert.deepEqual(fichas.map(urlPiloto), ['/season-2/pilotos/613-ligero-trece', '/season-2/pilotos/613-pesado-trece']);
+});
+
+test('dorsal compartido: sin categoría en el resultado, o repetido dentro de una categoría, es un error', () => {
+  const sinCat = demoTabs();
+  sinCat.Pilotos.push({ dorsal: '613', nombre: 'A', categoria: 'Ligeros' }, { dorsal: '613', nombre: 'B', categoria: 'Pesados' });
+  sinCat.Resultados.push({ ronda: '1', categoria: '', dorsal: '613', posicion: '30' });
+  assert.throws(() => construirTemporada(sinCat, true), /lo llevan dos pilotos/);
+  const misma = demoTabs();
+  misma.Pilotos.push({ dorsal: '613', nombre: 'A', categoria: 'Ligeros' }, { dorsal: '613', nombre: 'B', categoria: 'Ligeros' });
+  assert.throws(() => construirTemporada(misma, true), /está repetido/);
+  const ambas = demoTabs();
+  ambas.Pilotos.push({ dorsal: '613', nombre: 'A', categoria: 'Ambas' }, { dorsal: '613', nombre: 'B', categoria: 'Pesados' });
+  assert.throws(() => construirTemporada(ambas, true), /está repetido/);
+  // Sanción sin categoría de un dorsal compartido cuyos dos pilotos corrieron esa ronda
+  const sancion = demoTabs();
+  sancion.Pilotos.push({ dorsal: '613', nombre: 'A', categoria: 'Ligeros' }, { dorsal: '613', nombre: 'B', categoria: 'Pesados' });
+  sancion.Resultados.push({ ronda: '1', categoria: 'Ligeros', dorsal: '613', posicion: '30' }, { ronda: '1', categoria: 'Pesados', dorsal: '613', posicion: '30' });
+  sancion.Sanciones.push({ fecha: '', ronda: '1', dorsal: '613', pp: '2', motivo: 'x' });
+  assert.throws(() => construirTemporada(sancion, true), /añade una columna "categoria"/);
+});
+

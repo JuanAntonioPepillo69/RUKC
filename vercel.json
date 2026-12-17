@@ -9,6 +9,18 @@
   ],
   "cleanUrls": true,
   "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/season-2/pilotos/29-rafa-lozano",
+      "destination": "/season-2/pilotos/13-rafa-lozano",
+      "permanent": true
+    },
+    {
+      "source": "/og/season-2/pilotos/29-rafa-lozano.png",
+      "destination": "/og/season-2/pilotos/13-rafa-lozano.png",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

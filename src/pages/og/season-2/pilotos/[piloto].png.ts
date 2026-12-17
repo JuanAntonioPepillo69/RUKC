@@ -7,12 +7,12 @@ import { pts } from '../../../../lib/season/format';
 
 export const getStaticPaths: GetStaticPaths = async () => {
   const t = await cargarTemporada();
-  return fichasPilotos(t).map((f) => ({ params: { piloto: urlPiloto(f).split('/').pop() }, props: { dorsal: f.dorsal } }));
+  return fichasPilotos(t).map((f) => ({ params: { piloto: urlPiloto(f).split('/').pop() }, props: { dorsal: f.dorsal, categoria: f.categoriaPiloto } }));
 };
 
 export const GET: APIRoute = async ({ props }) => {
   const t = await cargarTemporada();
-  const f = fichaPiloto(t, props.dorsal)!;
+  const f = fichaPiloto(t, props.dorsal, props.categoria)!;
   const filas = f.categorias.slice(0, 2).map((c) => ({
     etiqueta: `${c.categoria}`,
     valor: `${ordinal(c.pos)} · ${pts(c.puntos)} pts`,

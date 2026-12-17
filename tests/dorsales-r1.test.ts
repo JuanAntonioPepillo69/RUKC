@@ -15,12 +15,12 @@ test('dorsales de la R1: otra persona no pasa aunque comparta nombre o apellido'
   assert.equal(esSuPiloto('', 'Cualquiera'), false);
 });
 
-test('dorsales reservados: se bloquean los 35 de la R1 y los 27 de la R2 salvo el propio', () => {
-  assert.equal(Object.keys(DORSALES_R1).length, 35);
+test('dorsales reservados: se bloquean los 34 de la R1 y los 27 de la R2 salvo el propio', () => {
+  assert.equal(Object.keys(DORSALES_R1).length, 34);
   assert.equal(Object.keys(DORSALES_R2).length, 27);
-  assert.equal(dorsalesBloqueados('Persona Nueva').length, 62 + Object.keys(DORSALES_R3).length);
+  assert.equal(dorsalesBloqueados('Persona Nueva').length, 61 + Object.keys(DORSALES_R3).length);
   const moises = dorsalesBloqueados('Moises Sepúlveda Merchán');
-  assert.equal(moises.length, 61 + Object.keys(DORSALES_R3).length);
+  assert.equal(moises.length, 60 + Object.keys(DORSALES_R3).length);
   assert.ok(!moises.includes(18));
   assert.ok(moises.includes(7));
 });
@@ -59,4 +59,15 @@ test('dorsales de la R3: no pisan los de la R1 ni la R2, y cada nombre puede cog
   assert.ok(!dorsalesBloqueados('Antonio Vargas Partida').includes(548));
   assert.ok(dorsalesBloqueados('Victor Liedbeck').includes(847)); // KART 21: bloqueado para todos
   assert.deepEqual(reservaDe(907), { ronda: 3, nombre: 'Victor Liedbeck' });
+});
+
+test('el 13 lo comparten Samuel Ortega (Ligeros) y Rafa Lozano (Pesados); el 29 queda libre', () => {
+  assert.deepEqual(reservaDe(13), { ronda: 1, nombre: ['Samuel Ortega', 'Rafa Lozano'] });
+  assert.ok(esSuPiloto(reservaDe(13)!.nombre, 'Rafa Lozano'));
+  assert.ok(esSuPiloto(reservaDe(13)!.nombre, 'Samuel Ortega Ruiz'));
+  assert.ok(!dorsalesBloqueados('Rafa Lozano').includes(13));
+  assert.ok(!dorsalesBloqueados('Samuel Ortega').includes(13));
+  assert.ok(dorsalesBloqueados('Persona Nueva').includes(13));
+  assert.equal(reservaDe(29), undefined);
+  assert.ok(!dorsalesBloqueados('Persona Nueva').includes(29));
 });

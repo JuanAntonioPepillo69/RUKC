@@ -12,11 +12,11 @@ import { lineasCategoria } from '../../../lib/season/cara';
 
 export async function getStaticPaths() {
   const t = await cargarTemporada();
-  return fichasPilotos(t).map((f) => ({ params: { piloto: urlPiloto(f).split('/').pop() }, props: { dorsal: f.dorsal } }));
+  return fichasPilotos(t).map((f) => ({ params: { piloto: urlPiloto(f).split('/').pop() }, props: { dorsal: f.dorsal, categoria: f.categoriaPiloto } }));
 }
 
 const t = await cargarTemporada();
-const f = fichaPiloto(t, Astro.props.dorsal) as FichaPiloto;
+const f = fichaPiloto(t, Astro.props.dorsal, Astro.props.categoria) as FichaPiloto;
 const url = new URL(urlPiloto(f), Astro.site).href;
 const principal = f.categorias[0];
 const resumen = f.categorias
