@@ -32,10 +32,11 @@ export const DORSALES_R2 = {
 };
 
 // R3 (Kart&Fun Málaga): quien corrió sin dorsal, al azar entre los libres (comprobados contra todas las fichas de T2, la hoja
-// y las reservas). Los "KART N" son pilotos sin identificar: null.
+// y las reservas). Los "KART N" son pilotos sin identificar: null. El KART 21 de Ligeros resultó ser Joakim (#30, ya
+// reservado desde la R1): su resultado pasa a su dorsal y el 847 queda libre.
 export const DORSALES_R3 = {
   907: 'Victor Liedbeck', 145: 'Rodrigo Méndez',
-  847: null /* KART 21, Ligeros */, 863: null /* KART 4, Pesados */, 643: null /* KART 8, Pesados */, 970: null /* KART 7, Pesados */,
+  863: null /* KART 4, Pesados */, 643: null /* KART 8, Pesados */, 970: null /* KART 7, Pesados */,
 };
 
 const RESERVADOS = { ...DORSALES_R1, ...DORSALES_R2, ...DORSALES_R3 };

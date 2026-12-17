@@ -57,7 +57,9 @@ test('dorsales de la R3: no pisan los de la R1 ni la R2, y cada nombre puede cog
   assert.ok(!dorsalesBloqueados('Alejandro Farfán').includes(90));
   assert.ok(dorsalesBloqueados('Antonio Vargas Partida').includes(90));
   assert.ok(!dorsalesBloqueados('Antonio Vargas Partida').includes(548));
-  assert.ok(dorsalesBloqueados('Victor Liedbeck').includes(847)); // KART 21: bloqueado para todos
+  assert.ok(dorsalesBloqueados('Victor Liedbeck').includes(863)); // KART 4: bloqueado para todos
+  assert.equal(reservaDe(847), undefined); // el KART 21 era Joakim (#30): el 847 queda libre
+  assert.ok(!dorsalesBloqueados('Joakim').includes(30));
   assert.deepEqual(reservaDe(907), { ronda: 3, nombre: 'Victor Liedbeck' });
 });
 
