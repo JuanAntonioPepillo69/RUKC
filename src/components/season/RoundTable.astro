@@ -39,7 +39,11 @@ const conVuelta = filas.some((f) => f.mejorVuelta);
                 </span>
               )}
             </th>
-            {conSalida && <td class="c-num tnum hide-sm">{f.salida ?? '–'}{f.remontada !== null && f.remontada > 0 && <span class="gain"> +{f.remontada}</span>}</td>}
+            {conSalida && <td class="c-num tnum hide-sm">{f.salida ?? '–'}{f.remontada !== null && (
+              f.remontada > 0 ? <span class="delta delta--up" title={`Gana ${f.remontada} ${f.remontada === 1 ? 'puesto' : 'puestos'} desde la salida`}><span aria-hidden="true">▲</span> +{f.remontada}</span>
+              : f.remontada < 0 ? <span class="delta delta--down" title={`Pierde ${-f.remontada} ${f.remontada === -1 ? 'puesto' : 'puestos'} desde la salida`}><span aria-hidden="true">▼</span> −{-f.remontada}</span>
+              : <span class="delta delta--same" title="Mantiene el puesto de salida">=</span>
+            )}</td>}
             {conVuelta && <td class="c-num tnum hide-sm">{f.mejorVuelta || '–'}</td>}
             <td class="c-num tnum hide-sm">{pts(f.puntosPosicion)}</td>
             <td class="c-bonus hide-sm">
@@ -62,7 +66,11 @@ const conVuelta = filas.some((f) => f.mejorVuelta);
   .driver:hover { color: var(--gold-hi); }
   .badge { display: inline-block; margin-right: 4px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #0a0a0b; background: var(--grad-gold); }
   .out { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); }
-  .gain { color: #6fd38a; font-size: 13px; }
+  .delta { display: inline-block; min-width: 3.2em; margin-left: 6px; font-size: 13px; text-align: left; white-space: nowrap; }
+  .delta span { font-size: 9px; vertical-align: 1px; }
+  .delta--up { color: #6fd38a; }
+  .delta--down { color: #ff6b6b; }
+  .delta--same { color: var(--muted); }
   tr.is-out { color: var(--muted); }
   .empty { color: var(--muted); padding: 24px 0; }
 </style>

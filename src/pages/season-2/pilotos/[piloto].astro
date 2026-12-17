@@ -86,7 +86,11 @@ const json = (x: unknown) => JSON.stringify(x).replace(/</g, '\\u003c');
                 <tr class:list={[{ 'is-absent': !x, 'is-podium': x && x.pos !== null && x.pos <= 3 }]}>
                   <th scope="row"><a href={urlRonda(r)}>R{r.ronda} · {r.circuito}</a> <span class="date">{fechaCorta(r.fecha)}</span></th>
                   <td class="c-num tnum">{!x ? '–' : x.pos !== null ? <span class={`pos pos-${x.pos}`}>{x.pos}</span> : (x.dsq ? 'DSQ' : 'NC')}</td>
-                  <td class="c-num tnum hide-sm">{x?.salida ?? '–'}{x && x.remontada !== null && x.remontada > 0 && <span class="gain"> +{x.remontada}</span>}</td>
+                  <td class="c-num tnum hide-sm">{x?.salida ?? '–'}{x && x.remontada !== null && (
+                    x.remontada > 0 ? <span class="delta delta--up" title={`Gana ${x.remontada} ${x.remontada === 1 ? 'puesto' : 'puestos'} desde la salida`}><span aria-hidden="true">▲</span> +{x.remontada}</span>
+                    : x.remontada < 0 ? <span class="delta delta--down" title={`Pierde ${-x.remontada} ${x.remontada === -1 ? 'puesto' : 'puestos'} desde la salida`}><span aria-hidden="true">▼</span> −{-x.remontada}</span>
+                    : <span class="delta delta--same" title="Mantiene el puesto de salida">=</span>
+                  )}</td>
                   <td class="c-num tnum hide-sm">{x?.mejorVuelta || '–'}</td>
                   <td class="c-bonus">
                     {x && x.bonus.pole > 0 && <span class="badge" title="Pole position, +2">Pole</span>}
@@ -214,7 +218,11 @@ const json = (x: unknown) => JSON.stringify(x).replace(/</g, '\\u003c');
   .rounds th[scope='row'] a:hover { color: var(--gold-hi); }
   .rounds .date { margin-left: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
   .rounds tr.is-absent { color: var(--muted-2); }
-  .gain { color: #6fd38a; font-size: 13px; }
+  .delta { display: inline-block; min-width: 3.2em; margin-left: 6px; font-size: 13px; text-align: left; white-space: nowrap; }
+  .delta span { font-size: 9px; vertical-align: 1px; }
+  .delta--up { color: #6fd38a; }
+  .delta--down { color: #ff6b6b; }
+  .delta--same { color: var(--muted); }
   .badge { display: inline-block; margin-right: 4px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #0a0a0b; background: var(--grad-gold); }
   .rounds .c-bonus { white-space: nowrap; }
   .share p { margin: 0 0 16px; color: var(--muted); }
